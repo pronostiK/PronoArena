@@ -278,6 +278,7 @@ a.more { color: var(--orange); }
 .pick { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 76px; padding: 8px 4px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface-2); color: var(--text); cursor: pointer; transition: border-color .15s, background .15s, transform .1s; }
 .pick b { font-family: var(--display); font-size: 20px; line-height: 1.1; }
 .pick small { font-size: 11px; color: var(--muted); }
+.pick small.tm { max-width: 100%; color: var(--text-2); font-weight: 600; line-height: 1.2; text-align: center; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pick .pts { margin-top: 2px; padding: 2px 8px; border-radius: 999px; background: #2e2a26; color: var(--text-2); font-size: 12px; font-weight: 700; white-space: nowrap; }
 @media (hover: hover) { .pick:hover:not(:disabled) { border-color: rgba(255,107,0,.6); } } /* pas de survol collant après un appui au doigt */
 .pick:active:not(:disabled) { transform: scale(.97); }
@@ -471,7 +472,9 @@ a.more { color: var(--orange); }
 
   /* Listes de matchs sur deux colonnes */
   .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
-  .list > .day { grid-column: 1 / -1; margin-top: 10px; }
+  .list > .day, .list > .lock-banner { grid-column: 1 / -1; margin-top: 10px; }
+  .list > .duel-row + .duel-row { margin-top: 0; }
+  .list .duel-row { font-size: 15px; }
   .rail-main .duel, .rail-main .res { padding: 18px; }
   .rail-main .picks { gap: 8px; }
   .crest { width: 52px; height: 52px; }
@@ -543,13 +546,27 @@ a.more { color: var(--orange); }
 }
 
 /* Matchs réservés aux inscrits */
-.duel.is-locked { border-style: dashed; }
+/* Une ligne compacte par match réservé : heure (+ logo de la compétition) | les deux équipes l'une sous l'autre | cadenas (ou score en direct) */
+.duel-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; column-gap: 10px; row-gap: 3px; padding: 8px 12px; background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; color: var(--text); font-size: 14px; transition: border-color .15s; }
+.list > .duel-row + .duel-row { margin-top: -6px; }
+.duel-row:hover { border-color: rgba(255,107,0,.6); }
+.row-time { grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.row-lg { width: 16px; height: 16px; object-fit: contain; }
+.row-tm { grid-column: 2; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.row-tm b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.row-tm .crest { flex: none; }
+.row-end { grid-column: 3; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.duel-row .vs:empty { display: none; }
+.duel-row .vs.is-score { font-size: 16px; color: var(--text); font-weight: 700; white-space: nowrap; }
+.duel-row .st { margin: 0; font-size: 15px; }
+.duel-row .st .live, .duel-row .st .tag { font-size: 11px; padding: 2px 6px; white-space: nowrap; }
 .lock-cta { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); color: var(--text); transition: border-color .15s; }
 .lock-cta:hover { border-color: var(--orange); }
 .lock-ico { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #3a2312; font-size: 17px; }
 .lock-cta span:last-child { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .lock-cta b { font-size: 14px; }
 .lock-cta small { font-size: 12px; color: var(--orange-txt); font-weight: 700; }
+.lock-banner { margin-top: 6px; }
 .tag-free { background: #3a2312; color: var(--orange-txt); font-weight: 700; }
 .day-free { color: var(--gold); }
 .hero p a { text-decoration: underline; text-underline-offset: 3px; }

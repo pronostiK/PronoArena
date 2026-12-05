@@ -292,7 +292,7 @@
 
   // ---------- Traduction de la page au fil de l'affichage ----------
   // Noms d'équipes et pseudos : jamais traduits, même s'ils ressemblent à un mot du site
-  const KEEP = ".team b, .rk-name b, .pod b, .account-name, .me-hero h1, #club-now b, .club small, .pl-name, .form-head b, .xi-h b, .mp-teams, .kp-list, .kp-fws, input, textarea";
+  const KEEP = ".team b, .row-tm b, .pick .tm, .rk-name b, .pod b, .account-name, .me-hero h1, #club-now b, .club small, .pl-name, .form-head b, .xi-h b, .mp-teams, .kp-list, .kp-fws, input, textarea";
   const ATTRS = ["aria-label", "title", "alt", "placeholder"];
   function text(n) {
     const p = n.parentElement;

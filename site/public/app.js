@@ -86,12 +86,14 @@
     duelIndex.set(`${leagueId}/${p.matchId}`, p);
     const P = p.poisson, D = p.teams.domicile, E = p.teams.exterieur;
     const locked = isLive(p.status) || Date.parse(p.date) <= Date.now();
+    // Sous le pourcentage : le nom court de l'équipe (et plus seulement « Victoire »), pour ne pas devoir deviner avec la couleur
     const opt = (k, proba, cls, label, aria) => {
       const sel = mine?.choix === k;
+      const sub = sel ? `<small>${locked ? "🔒 Mon prono" : "✓ Mon prono"}</small>` : k === "N" ? `<small>${label}</small>` : `<small class="tm">${esc(label)}</small>`;
       return `<button type="button" class="pick" data-pick="${k}" aria-pressed="${sel}"${locked ? " disabled" : ""} aria-label="${esc(aria)}, ${pct(proba)} %${sel ? ", ton pronostic" : ""}">
-          <b class="${cls}">${pct(proba)}%</b><small>${sel ? (locked ? "🔒 Mon prono" : "✓ Mon prono") : label}</small></button>`;
+          <b class="${cls}">${pct(proba)}%</b>${sub}</button>`;
     };
-    return `<div class="picks${locked ? " locked" : ""}" data-league="${esc(leagueId)}" data-match="${esc(p.matchId)}" role="group" aria-label="Ton pronostic">${opt("1", P.proba1, "c1", "Victoire", `Victoire ${D.name}`)}${opt("N", P.probaN, "cN", "Nul", "Match nul")}${opt("2", P.proba2, "c2", "Victoire", `Victoire ${E.name}`)}</div>`;
+    return `<div class="picks${locked ? " locked" : ""}" data-league="${esc(leagueId)}" data-match="${esc(p.matchId)}" role="group" aria-label="Ton pronostic">${opt("1", P.proba1, "c1", shortName(D.name), `Victoire ${D.name}`)}${opt("N", P.probaN, "cN", "Nul", "Match nul")}${opt("2", P.proba2, "c2", shortName(E.name), `Victoire ${E.name}`)}</div>`;
   }
   async function sendPick(pick) {
     const box = [...view.querySelectorAll(".picks")].find((x) => x.dataset.league === String(pick.leagueId) && x.dataset.match === String(pick.matchId));
@@ -201,6 +203,25 @@
   function initials(name) {
     const words = String(name || "?").replace(/\b(FC|AC|SC|AS|CF|OGC|RC|SCO|AFC|CD|SL|SV|VfB|VfL|1\.)\b/g, "").trim().split(/\s+/).filter(Boolean);
     return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || "?").slice(0, 3)).toUpperCase();
+  }
+  // Nom court d'une équipe (cases du pronostic, lignes compactes) : « Racing Club de Lens » → « Lens »
+  const SHORT = { "paris saint-germain": "PSG", "olympique de marseille": "Marseille", "olympique lyonnais": "Lyon", "racing club de lens": "Lens", "rc strasbourg alsace": "Strasbourg",
+    "stade rennais": "Rennes", "stade brestois": "Brest", "lille osc": "Lille", "ogc nice": "Nice", "manchester united": "Man United", "manchester city": "Man City",
+    "wolverhampton wanderers": "Wolves", "tottenham hotspur": "Tottenham", "brighton & hove albion": "Brighton", "nottingham forest": "Nottm Forest", "west ham united": "West Ham",
+    "newcastle united": "Newcastle", "leeds united": "Leeds", "west bromwich albion": "West Brom", "queens park rangers": "QPR", "sheffield wednesday": "Sheff Wed",
+    "sheffield united": "Sheff Utd", "preston north end": "Preston", "blackburn rovers": "Blackburn", "charlton athletic": "Charlton", "borussia mönchengladbach": "M'gladbach",
+    "borussia dortmund": "Dortmund", "bayer 04 leverkusen": "Leverkusen", "bayern münchen": "Bayern", "eintracht frankfurt": "Francfort", "club atlético de madrid": "Atlético",
+    "atlético de madrid": "Atlético", "rayo vallecano de madrid": "Rayo", "real betis balompié": "Betis", "real sociedad de fútbol": "Real Sociedad", "athletic club": "Athletic",
+    "sporting clube de portugal": "Sporting", "sporting clube de braga": "Braga", "sport lisboa e benfica": "Benfica", "internazionale milano": "Inter", "inter milan": "Inter",
+    "feyenoord rotterdam": "Feyenoord", "cambuur-leeuwarden": "Cambuur", "estrela da amadora": "Estrela", "académico de viseu": "Viseu", "estoril praia": "Estoril",
+    "nancy lorraine": "Nancy", "celta de vigo": "Celta", "rodez aveyron": "Rodez", "jagiellonia bialystok": "Jagiellonia", "universitatea craiova": "U Craiova", "slavia praha": "Slavia Prague", "paris fc": "Paris FC", "stade de reims": "Reims", "deportivo alavés": "Alavés", "clermont foot": "Clermont" };
+  function shortName(name) {
+    const full = String(name || "").trim();
+    let base = full.replace(/(^|\s)(F\.C\.|FC|AFC|ACF|CF|SC|OSC|AS|AC|RC|OGC|SCO|CD|UD|SD|SV|SBV|BV|VfB|VfL|TSG|US|GD|SK|FK|KV|CFC|SSC|Calcio|1\.)(?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
+    // Chiffres : une année (1901) part toujours ; « 07 Elversberg » ou « Stade Brestois 29 » aussi, mais pas le 12 de « Équipe 12 » (il ne resterait qu'un mot)
+    const words = base.split(" "), letters = words.filter((w) => !/^\d+$/.test(w));
+    base = words.filter((w, i) => !/^\d+$/.test(w) || !(w.length === 4 || i < words.length - 1 || letters.length >= 2)).join(" ");
+    return SHORT[full.toLowerCase()] || SHORT[base.toLowerCase()] || base || full;
   }
   function hue(name) { let h = 0; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
   function crest(team, cls = "crest") {
@@ -334,7 +355,7 @@
         strip.querySelectorAll(".day-btn").forEach((b) => (b.onclick = () => { duelDay = b.dataset.day; paint(); }));
         const on = strip.querySelector('[aria-pressed="true"]');
         if (on) strip.scrollLeft = on.offsetLeft - strip.clientWidth / 2 + on.offsetWidth / 2;
-        let lastDay = "";
+        let lastDay = "", lockCta = false;
         const card = (p, withDay = true) => {
         const day = fmtDay(p.date);
         const head = withDay && day !== lastDay ? `<h2 class="day">${esc(day)}</h2>` : "";
@@ -351,12 +372,20 @@
                 <span class="vs">VS</span>
                 <div class="team">${crest(E)}<b>${esc(E.name)}</b></div>
               </div>`;
-        // Match réservé aux inscrits : l'affiche seulement, et une invitation à s'inscrire
-        if (locked) return `${head}
-          <article class="duel is-locked" ${liveAttr(lid, p)}>
-            <a class="duel-link" href="#/compte" data-after="${esc(duelHref)}" aria-label="${esc(D.name)} contre ${esc(E.name)}, probabilités réservées aux inscrits">${top}</a>
-            <a class="lock-cta" href="#/compte" data-after="${esc(duelHref)}"><span class="lock-ico" aria-hidden="true">🔒</span><span><b>Probabilités réservées aux inscrits</b><small>Inscription gratuite, en 30 secondes</small></span></a>
-          </article>`;
+        // Match réservé aux inscrits : une ligne compacte (heure, les deux équipes l'une sous l'autre, cadenas). L'invitation à s'inscrire
+        // n'apparaît qu'une fois, au-dessus du premier match réservé (avant : un grand bloc répété sur chaque match).
+        if (locked) {
+          const cta = lockCta ? "" : `<a class="lock-cta lock-banner" href="#/compte"><span class="lock-ico" aria-hidden="true">🔒</span><span><b>Probabilités réservées aux inscrits</b><small>Inscription gratuite, en 30 secondes</small></span></a>`;
+          lockCta = true;
+          const lgIco = isAll && lg?.logo ? `<img class="row-lg" src="${esc(lg.logo)}" alt="" width="16" height="16" data-fallback="">` : "";
+          return `${cta}${head}
+          <a class="duel-row" ${liveAttr(lid, p)} href="#/compte" data-after="${esc(duelHref)}" aria-label="${esc(D.name)} contre ${esc(E.name)}, probabilités réservées aux inscrits">
+            <span class="row-time">${esc(fmtTime(p.date))}${lgIco}</span>
+            <span class="row-tm row-d">${crest(D, "crest crest-xxs")}<b>${esc(shortName(D.name))}</b></span>
+            <span class="row-tm row-e">${crest(E, "crest crest-xxs")}<b>${esc(shortName(E.name))}</b></span>
+            <span class="row-end"><span class="vs"></span><span class="st"><span class="row-lock" aria-hidden="true">🔒</span></span></span>
+          </a>`;
+        }
         const P = p.poisson, href = duelHref;
         return `${head}
           <article class="duel" ${liveAttr(lid, p)}>

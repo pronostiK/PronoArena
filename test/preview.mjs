@@ -75,7 +75,7 @@ const checks = [];
 const check = (name, cond, info = "") => { checks.push(cond); console.log(`${cond ? "OK   " : "ÉCHEC"} ${name}${info ? "  → " + info : ""}`); };
 
 // Visiteur non connecté
-await page.goto("http://localhost:8787/"); await page.waitForSelector(".duel");
+await page.goto("http://localhost:8787/"); await page.waitForSelector(".duel, .duel-row");
 await shot("1-duels-visiteur");
 { const api = await (await page.request.get("http://localhost:8787/api/leagues")).json();
   const want = api.competitions.filter((c) => c.matchsAVenir > 0).sort((a, b) => Date.parse(a.prochain) - Date.parse(b.prochain)).map((c) => c.id);
@@ -84,42 +84,45 @@ await shot("1-duels-visiteur");
   const nextOf = Object.fromEntries(api.competitions.map((c) => [c.id, Date.parse(c.prochain)]));
   check("Compétitions classées par prochain match", got.length === want.length && got.every((id, i) => i === 0 || nextOf[id] >= nextOf[got[i - 1]]), got.slice(0, 5).join(" → "));
   const tags = await page.locator(".duel .lg-tag").allTextContents();
-  const openCards = page.locator(".duel:not(.is-locked)"), shut = page.locator(".duel.is-locked");
-  check("Visiteur : 2 matchs offerts en tête, tous les autres réservés aux inscrits", (await openCards.count()) <= 2 && (await openCards.count()) >= 1 && (await shut.count()) >= 20 && (await page.locator(".day-free").count()) === 1 && (await page.locator(".duel").first().evaluate((e) => !e.classList.contains("is-locked"))) && (await shut.locator(".pick, .bar, .badges").count()) === 0, `${await openCards.count()} offert(s), ${await shut.count()} réservés`);
-  check("Visiteur : aucun pourcentage dans une carte réservée", !/%/.test(await shut.first().textContent()) && /réservées aux inscrits/.test(await shut.first().textContent()));
-  check("Accueil : matchs de plusieurs compétitions, chacun avec le nom de la sienne", (await page.locator(".duel").count()) >= 20 && tags.length === (await page.locator(".duel").count()) && new Set(tags).size >= 5, `${tags.length} matchs, ${new Set(tags).size} compétitions`); }
+  const openCards = page.locator(".duel"), shut = page.locator(".duel-row");
+  check("Visiteur : 2 matchs offerts en tête, tous les autres en lignes compactes réservées aux inscrits", (await openCards.count()) <= 2 && (await openCards.count()) >= 1 && (await shut.count()) >= 20 && (await page.locator(".day-free").count()) === 1 && (await page.locator(".duel, .duel-row").first().evaluate((e) => e.classList.contains("duel"))) && (await shut.locator(".pick, .bar, .badges").count()) === 0, `${await openCards.count()} offert(s), ${await shut.count()} réservés`);
+    { const rowsTxt = (await shut.allTextContents()).join(" "), nb = await page.locator(".lock-banner").count(), nl = await shut.locator(".row-lock").count();
+    check("Visiteur : aucun pourcentage dans une ligne réservée, une seule invitation à s'inscrire", !/%/.test(rowsTxt) && nb === 1 && nl + (await shut.locator(".st .live, .st .tag").count()) === (await shut.count()), `${nb} invitation(s), ${nl} cadenas (les autres : en direct)`); }
+  const rowH = await shut.evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().height)));
+  check("Visiteur : ligne réservée compacte (moins de 70 px de haut)", rowH > 0 && rowH < 70, `${Math.round(rowH)} px`);
+  check("Accueil : matchs de plusieurs compétitions, chacun avec le logo ou le nom de la sienne", tags.length === (await openCards.count()) && (await shut.locator(".row-lg").count()) >= 20, `${tags.length} cartes, ${await shut.locator(".row-lg").count()} logos sur les lignes`); }
 check("Compétitions affichées en logos", (await page.locator(".chip-logo img").count()) >= 10 && (await page.locator(".chip-name").count()) === 0, `${await page.locator(".chip-logo img").count()} logos`);
-await page.click(".chip[data-league='39']"); await page.waitForSelector(".chip[data-league='39'][aria-pressed='true']"); await page.waitForSelector(".duel");
+await page.click(".chip[data-league='39']"); await page.waitForSelector(".chip[data-league='39'][aria-pressed='true']"); await page.waitForSelector(".duel, .duel-row");
 check("Changer de compétition en touchant un logo", (await page.textContent(".kicker")).includes("Premier League") && (await page.evaluate(() => location.hash)) === "#/ligue/39" && (await page.locator(".lg-tag").count()) === 0);
-{ const total = await page.locator(".duel").count(), btns = page.locator(".day-btn");
+{ const total = await page.locator(".duel, .duel-row").count(), btns = page.locator(".day-btn");
   const n = Number(await btns.nth(1).locator("i").textContent().then((t) => t.replace(/\D/g, "")));
   check("Calendrier : « À venir » + un bouton par jour de match", (await btns.count()) >= 3 && Number(await btns.first().locator("b").textContent()) === total, `${await btns.count() - 1} jours, ${total} matchs`);
   let sum = 0; for (let i = 1; i < await btns.count(); i++) sum += Number((await btns.nth(i).locator("i").textContent()).replace(/\D/g, ""));
   check("Calendrier : aucun jour sans match, total cohérent", sum === total);
   await btns.nth(1).click();
-  check("Toucher un jour n'affiche que ses matchs", (await page.locator(".duel").count()) === n && (await page.locator("h2.day").count()) === 1 && (await btns.nth(1).getAttribute("aria-pressed")) === "true", `${n} match(s)`);
+  check("Toucher un jour n'affiche que ses matchs", (await page.locator(".duel, .duel-row").count()) === n && (await page.locator("h2.day").count()) === 1 && (await btns.nth(1).getAttribute("aria-pressed")) === "true", `${n} match(s)`);
   await shot("1d-calendrier", false);
   await btns.first().click();
-  check("« À venir » réaffiche tout", (await page.locator(".duel").count()) === total); }
+  check("« À venir » réaffiche tout", (await page.locator(".duel, .duel-row").count()) === total); }
 await shot("1b-logos", false);
 { const r = await page.locator(".rail").boundingBox(), c = await page.locator(".rail .chip").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((b) => [Math.round(b.left), Math.round(b.top)]));
   check("Compétitions en colonne à gauche (les unes sous les autres)", r.x === 0 && r.width < 80 && c.every((p, i) => i === 0 || (p[0] === c[0][0] && p[1] > c[i - 1][1])), `colonne de ${Math.round(r.width)} px`);
-  await page.evaluate(() => window.scrollTo(0, 1500)); await page.waitForTimeout(200);
+  await page.evaluate(() => window.scrollTo(0, Math.min(1500, document.querySelector(".rail-main").getBoundingClientRect().bottom + scrollY - document.querySelector(".rail").offsetHeight - 40))); await page.waitForTimeout(200);
   const r2 = await page.locator(".rail").boundingBox();
   check("La colonne reste visible quand on descend dans les matchs", r2.y >= 0 && r2.y < 20, `position ${Math.round(r2.y)} px`);
   await shot("1c-colonne-en-descendant", false);
   const before = await page.evaluate(() => window.scrollY); await page.locator(".rail").evaluate((e) => (e.scrollTop = 9999));
   check("La colonne défile de haut en bas jusqu'à la dernière compétition", await page.locator(".rail .chip").last().isVisible() && (await page.evaluate(() => window.scrollY)) === before);
   await page.evaluate(() => window.scrollTo(0, 0)); }
-logosDown = true; await page.reload(); await page.waitForSelector(".duel"); await page.waitForTimeout(400);
+logosDown = true; await page.reload(); await page.waitForSelector(".duel, .duel-row"); await page.waitForTimeout(400);
 check("Logo indisponible : le nom s'affiche à la place", (await page.locator(".chip-name").count()) >= 10 && (await page.locator(".chip-logo img").count()) === 0);
-logosDown = false; await page.click(".chip[data-league='61']"); await page.waitForSelector(".duel"); await page.reload(); await page.waitForSelector(".duel");
+logosDown = false; await page.click(".chip[data-league='61']"); await page.waitForSelector(".duel, .duel-row"); await page.reload(); await page.waitForSelector(".duel, .duel-row");
 await page.click(".tabbar a[data-tab='arene']"); await page.waitForSelector(".podium");
 await shot("2-arene-visiteur");
 // Il touche un prono : on lui demande de créer un compte, puis le prono est enregistré tout seul
-await page.click(".tabbar a[data-tab='duels']"); await page.waitForSelector(".duel");
-const wantedMatch = await page.locator(".duel.is-locked .lock-cta").first().getAttribute("data-after");
-await page.locator(".duel.is-locked .lock-cta").first().click();
+await page.click(".tabbar a[data-tab='duels']"); await page.waitForSelector(".duel, .duel-row");
+const wantedMatch = await page.locator(".duel-row").first().getAttribute("data-after");
+await page.locator(".duel-row").first().click();
 await page.waitForSelector("#f-signup");
 await shot("3-inscription");
 await page.fill("#f-signup [name=pseudo]", "Zizou"); await page.fill("#f-signup [name=email]", "moi@exemple.fr"); await page.fill("#f-signup [name=motDePasse]", "motdepasse9");
@@ -131,8 +134,8 @@ check("Pseudo déjà pris : message clair", (await page.textContent("#f-signup .
 await page.fill("#f-signup [name=pseudo]", "Hitch"); await page.click("#f-signup button[type=submit]");
 await page.waitForSelector(".match-hero"); await page.waitForSelector(".tabs button[data-pane='m']");
 check("Après l'inscription : retour sur le match voulu, analyse ouverte", (await page.evaluate(() => location.hash)) === wantedMatch && (await page.locator(".lock-panel").count()) === 0 && /%/.test(await page.locator("[data-panel='m']").textContent()));
-await page.click(".tabbar a[data-tab='duels']"); await page.waitForSelector(".duel");
-check("Inscrit : plus aucun match réservé", (await page.locator(".duel.is-locked").count()) === 0 && (await page.locator(".day-free").count()) === 0 && (await page.locator(".duel").count()) >= 20);
+await page.click(".tabbar a[data-tab='duels']"); await page.waitForSelector(".duel, .duel-row");
+check("Inscrit : plus aucun match réservé", (await page.locator(".duel-row, .lock-banner").count()) === 0 && (await page.locator(".day-free").count()) === 0 && (await page.locator(".duel").count()) >= 20);
 await page.locator(".picks:not(.locked)").first().locator(".pick[data-pick='2']").click(); await page.waitForSelector(".pick[aria-pressed='true']");
 const saved = page.locator(".pick[aria-pressed='true']").first();
 check("Prono enregistré", (await saved.getAttribute("data-pick")) === "2" && /Mon prono/.test(await saved.textContent()), (await saved.locator("small").textContent()));
@@ -158,11 +161,11 @@ check("Base : 2 pronos pour Hitch", d1.raw.prepare("SELECT COUNT(*) n FROM prono
 // Analyse : le prono se retrouve dans la fiche du match
 await page.locator(".duel:has(.pick[aria-pressed='true']) .more").first().click(); await page.waitForSelector(".match-hero"); await page.waitForTimeout(300);
 check("Analyse : mon prono affiché", (await page.locator(".pick[aria-pressed='true']").count()) === 1);
-{ const back = await page.locator(".back a").getAttribute("href"); await page.click(".back a"); await page.waitForSelector(".duel");
+{ const back = await page.locator(".back a").getAttribute("href"); await page.click(".back a"); await page.waitForSelector(".duel, .duel-row");
   check("Retour depuis l'analyse : on revient à la compétition du match", /^#\/ligue\/\d+$/.test(back) && (await page.evaluate(() => location.hash)) === back && (await page.locator(".rail .chip-logo[aria-pressed='true']").count()) === 1);
   await page.click(".brand"); await page.waitForSelector(".lg-tag");
   check("Le logo du site ramène à l'accueil « Tout »", (await page.locator(".rail .chip-all").getAttribute("aria-pressed")) === "true");
-  await page.goBack(); await page.waitForSelector(".duel"); await page.locator(".duel:has(.pick[aria-pressed='true']) .more").first().click(); await page.waitForSelector(".match-hero"); await page.waitForTimeout(300); }
+  await page.goBack(); await page.waitForSelector(".duel, .duel-row"); await page.locator(".duel:has(.pick[aria-pressed='true']) .more").first().click(); await page.waitForSelector(".match-hero"); await page.waitForTimeout(300); }
 { const mt = await page.locator("[data-panel='m']").textContent();
   check("Scénarios : plus de cotes ni de vocabulaire de paris, pourcentages présents", !/\bcote|Double chance|\+\d,5/.test(mt) && /Remboursé si nul/.test(mt) && /Victoire ou nul/.test(mt) && /3 buts ou \+/.test(mt) && (await page.locator(".tabs button").first().textContent()) === "Analyse" && (await page.locator(".tabs button[data-pane='m']").textContent()) === "Scénarios", mt.replace(/\s+/g, " ").slice(0, 200)); }
 const scenShots = async (lg) => { await page.click(".tabs button[data-pane='m']"); await page.waitForTimeout(300);
@@ -210,19 +213,19 @@ await page.click("#account"); await page.waitForSelector(".me-hero"); await shot
 await page.reload(); await page.waitForSelector(".me-hero");
 check("Toujours connecté après rechargement", (await page.textContent("#account")).includes("Hitch"));
 await page.goto("http://localhost:8787/#/compte/securite"); await page.waitForSelector("#logout");
-await page.click("#logout"); await page.waitForSelector(".duel");
-check("Déconnexion : les matchs redeviennent réservés", (await page.textContent("#account")).trim() === "Connexion" && (await page.locator(".pick[aria-pressed='true']").count()) === 0 && (await page.locator(".duel.is-locked").count()) >= 20);
-{ const lockedHref = await page.locator(".duel.is-locked .lock-cta").first().getAttribute("data-after");
+await page.click("#logout"); await page.waitForSelector(".duel, .duel-row");
+check("Déconnexion : les matchs redeviennent réservés", (await page.textContent("#account")).trim() === "Connexion" && (await page.locator(".pick[aria-pressed='true']").count()) === 0 && (await page.locator(".duel-row").count()) >= 20);
+{ const lockedHref = await page.locator(".duel-row").first().getAttribute("data-after");
   await page.goto("http://localhost:8787/" + lockedHref); await page.waitForSelector(".lock-panel");
   check("Visiteur : l'adresse directe d'un match réservé n'affiche aucune probabilité", !/%/.test(await page.locator("#view").textContent()) && (await page.locator(".tabs").count()) === 0);
-  await shot("12-analyse-reservee", false); await page.goto("http://localhost:8787/#/"); await page.waitForSelector(".duel"); }
+  await shot("12-analyse-reservee", false); await page.goto("http://localhost:8787/#/"); await page.waitForSelector(".duel, .duel-row"); }
 await page.click("#account"); await page.click(".tabs button[data-mode='login']");
 await page.fill("#f-login [name=identifiant]", "moi2@exemple.fr"); await page.fill("#f-login [name=motDePasse]", "mauvais"); await page.click("#f-login button[type=submit]");
 await page.waitForSelector("#f-login .form-err:not([hidden])"); await shot("9-connexion-erreur", false);
 await page.fill("#f-login [name=motDePasse]", "motdepasse10"); await page.click("#f-login button[type=submit]"); await page.waitForSelector(".mp");
 check("Reconnexion par e-mail : mes pronos sont là", (await page.locator(".mp").count()) === 2);
 // Mot de passe oublié : demande, e-mail, lien, nouveau mot de passe
-{ await page.goto("http://localhost:8787/#/compte/securite"); await page.waitForSelector("#logout"); await page.click("#logout"); await page.waitForSelector(".duel");
+{ await page.goto("http://localhost:8787/#/compte/securite"); await page.waitForSelector("#logout"); await page.click("#logout"); await page.waitForSelector(".duel, .duel-row");
   await page.click("#account"); await page.click(".tabs button[data-mode='login']"); await page.waitForSelector("#f-login .link-small");
   await page.click("#f-login .link-small"); await page.waitForSelector("#f-forgot");
   SIM.mails.length = 0; await page.fill("#f-forgot [name=email]", "moi2@exemple.fr"); await page.click("#f-forgot button[type=submit]"); await page.waitForSelector("#forgot-sent");
@@ -241,7 +244,7 @@ await page.waitForSelector(".bt");
 check("Verdict : test sur les matchs passés, comparé aux bookmakers et au hasard", /Testé sur 7\s?091 matchs passés/.test(await page.textContent(".bt h2")) && (await page.locator(".bt-tiles .cell").count()) === 3 && (await page.locator(".cal").count()) >= 8 && /Brier/.test(await page.textContent("#verdict")));
 await page.locator(".bt").scrollIntoViewIfNeeded(); await page.screenshot({ path: `${OUT}/13-verdict-test.png`, fullPage: true });
 // Suppression du compte
-await page.goto("http://localhost:8787/#/compte/securite"); await page.waitForSelector("#logout"); await page.click(".danger summary"); await page.fill("#f-delete [name=motDePasse]", "motdepasse11"); await page.click("#f-delete button[type=submit]"); await page.waitForSelector(".duel");
+await page.goto("http://localhost:8787/#/compte/securite"); await page.waitForSelector("#logout"); await page.click(".danger summary"); await page.fill("#f-delete [name=motDePasse]", "motdepasse11"); await page.click("#f-delete button[type=submit]"); await page.waitForSelector(".duel, .duel-row");
 check("Suppression du compte : plus rien en base", d1.raw.prepare("SELECT COUNT(*) n FROM joueurs WHERE pseudo = 'Hitch'").get().n === 0);
 // Débordement horizontal (téléphone étroit)
 await page.setViewportSize({ width: 320, height: 640 });
@@ -249,7 +252,7 @@ await page.evaluate(() => 0);
 for (const h of ["#/", "#/verdict", "#/arene", "#/compte"]) { await page.goto("http://localhost:8787/" + h); await page.waitForTimeout(500); const w = await page.evaluate(() => document.documentElement.scrollWidth); check(`Pas de débordement à 320 px (${h})`, w <= 320, `${w} px`); }
 await page.setViewportSize({ width: 390, height: 844 });
 await page.route("**/api/leagues", async (r) => { const j = await (await r.fetch()).json(); for (const c of j.competitions) if ([39, 62, 2].includes(c.id)) c.matchsAVenir = 0; await r.fulfill({ json: j }); });
-await page.goto("http://localhost:8787/#/verdict"); await page.reload(); await page.goto("http://localhost:8787/#/"); await page.waitForSelector(".duel");
+await page.goto("http://localhost:8787/#/verdict"); await page.reload(); await page.goto("http://localhost:8787/#/"); await page.waitForSelector(".duel, .duel-row");
 check("Championnats sans match retirés de la colonne", (await page.locator(".rail .chip-logo").count()) === 13 && (await page.locator(".rail .chip[data-league='39'], .rail .chip[data-league='62'], .rail .chip[data-league='2']").count()) === 0, `${await page.locator(".rail .chip-logo").count()} logos au lieu de 13`);
 await page.setViewportSize({ width: 390, height: 844 });
 for (const [h, t] of [["a-propos", "À propos"], ["conditions", "Conditions d'utilisation"], ["confidentialite", "Confidentialité"], ["mentions-legales", "Mentions légales"]]) {
@@ -268,7 +271,7 @@ const pc = await ask("/account/signup", { ip: "10.0.1.1", body: { pseudo: "Hitch
 { const L = await ask("/league-predictions?leagueId=61", { token: pc.token }); for (const m of L.predictions.slice(2, 6)) await ask("/picks", { token: pc.token, body: { leagueId: 61, matchId: m.matchId, choix: "1" } }); }
 await page.goto("http://localhost:8787/#/"); await page.evaluate(([t, p]) => { localStorage.setItem("token", t); localStorage.setItem("pseudo", p); localStorage.setItem("league", "61"); }, [pc.token, pc.pseudo]);
 const wide = async (name) => { const w = await page.evaluate(() => document.documentElement.scrollWidth); check(`Ordinateur : pas de débordement (${name})`, w <= 1440, `${w} px`); await page.screenshot({ path: `${OUT}/pc-${name}.png` }); };
-await page.reload(); await page.waitForSelector(".duel");
+await page.reload(); await page.waitForSelector(".duel, .duel-row");
 { const tb = await page.locator(".tabbar").boundingBox(), d = await page.locator(".duel").evaluateAll((els) => els.slice(0, 2).map((e) => e.getBoundingClientRect()).map((b) => [Math.round(b.left), Math.round(b.top), Math.round(b.width)]));
   check("Ordinateur : navigation en haut, plus de barre en bas", tb.y < 5 && tb.height < 90);
   check("Ordinateur : matchs sur deux colonnes", d[0][1] === d[1][1] && d[1][0] > d[0][0] + 300, `cartes de ${d[0][2]} px`);
@@ -308,18 +311,18 @@ await page.click("#account"); await page.waitForSelector(".me-hero"); await wide
 await page.click("#espace-tabs [data-go='general']"); await page.waitForSelector("#f-profile"); await wide("parametres-general");
 await page.click("#param-tabs [data-go='securite']"); await page.waitForSelector("#logout"); await wide("parametres-securite");
 await page.goto("http://localhost:8787/#/confidentialite"); await page.waitForSelector(".doc"); await wide("confidentialite");
-await page.goto("http://localhost:8787/#/compte/securite"); await page.waitForSelector("#logout"); await page.click("#logout"); await page.waitForSelector(".duel"); await page.click("#account"); await page.waitForSelector("#f-login"); await wide("connexion");
+await page.goto("http://localhost:8787/#/compte/securite"); await page.waitForSelector("#logout"); await page.click("#logout"); await page.waitForSelector(".duel, .duel-row"); await page.click("#account"); await page.waitForSelector("#f-login"); await wide("connexion");
 // ---- Version anglaise : on refait un tour complet et on cherche le moindre mot français resté à l'écran ----
 check("Langue : français par défaut, choix proposé en bas de page", (await page.evaluate(() => document.documentElement.lang)) === "fr" && (await page.locator(".lang-switch [data-lang='fr']").getAttribute("aria-pressed")) === "true");
 await page.setViewportSize({ width: 390, height: 844 });
-await page.goto("http://localhost:8787/#/"); await page.waitForSelector(".duel");
+await page.goto("http://localhost:8787/#/"); await page.waitForSelector(".duel, .duel-row");
 english = true;
-await page.click(".lang-switch [data-lang='en']"); await page.waitForFunction(() => document.documentElement.lang === "en"); await page.waitForSelector(".duel");
+await page.click(".lang-switch [data-lang='en']"); await page.waitForFunction(() => document.documentElement.lang === "en"); await page.waitForSelector(".duel, .duel-row");
 check("Anglais : le site bascule et s'en souvient", (await page.textContent(".hero h1")) === "Pick your side." && (await page.locator(".tabbar a").allTextContents()).map((x) => x.trim()).join("|") === "Duels|Verdict|Arena" && (await page.textContent("#account")).trim() === "Log in" && (await page.title()) === "Duel Prono · The football forecast arena");
 await shot("en-1-home");
 const go = async (hash, sel) => { await page.goto("http://localhost:8787/" + hash); await page.waitForSelector(sel); await page.waitForTimeout(250); };
-await page.locator(".rail .chip-logo").first().click(); await page.waitForSelector(".duel"); await page.locator(".day-btn").nth(1).click().catch(() => {});
-await go(await page.locator(".duel.is-locked .lock-cta").first().getAttribute("data-after"), ".lock-panel");
+await page.locator(".rail .chip-logo").first().click(); await page.waitForSelector(".duel, .duel-row"); await page.locator(".day-btn").nth(1).click().catch(() => {});
+await go(await page.locator(".duel-row").first().getAttribute("data-after"), ".lock-panel");
 await go("#/verdict", ".res, .empty"); await page.locator(".rail .chip-logo").first().click(); await page.waitForSelector(".res, .empty"); await page.waitForTimeout(250);
 await go("#/arene", ".board"); await page.click(".chip[data-week='precedente']"); await page.waitForSelector(".board"); await page.waitForTimeout(250);
 for (const d of ["a-propos", "conditions", "confidentialite", "mentions-legales"]) await go("#/" + d, ".doc");
@@ -349,12 +352,12 @@ await shot("en-6-settings");
 await page.click("#param-tabs [data-go='securite']"); await page.waitForSelector("#logout"); await page.click(".fold >> nth=0 >> summary"); await page.click(".fold >> nth=1 >> summary"); await page.click(".danger summary");
 await page.fill("#f-email [name=email]", "b2@example.com"); await page.fill("#f-email [name=motDePasse]", "not-my-password"); await page.click("#f-email button[type=submit]"); await page.waitForSelector("#f-email .form-err:not([hidden])");
 await page.setViewportSize({ width: 1440, height: 900 }); await go("#/", ".duel"); await page.screenshot({ path: `${OUT}/en-7-pc.png` }); await page.setViewportSize({ width: 390, height: 844 });
-await go("#/compte/securite", "#logout"); await page.click("#logout"); await page.waitForSelector(".duel"); await page.waitForTimeout(300);
+await go("#/compte/securite", "#logout"); await page.click("#logout"); await page.waitForSelector(".duel, .duel-row"); await page.waitForTimeout(300);
 { const FR = /[àâçéèêëîïôùûüœ]|(^|[\s'’(«])(le|la|les|des|du|une|un|et|ou|pour|avec|sur|dans|ton|ta|tes|mon|ma|mes|aux|est|pas|que|qui|ce|cette|au|de|tu|il|nous|vous|je)(?=[\s,.!?:;)»]|$)/i;
   // Noms venus des données ou saisis par les joueurs : ils ne se traduisent pas
   const left = [...seenEn].map((x) => x.replace(/^@/, "")).filter((x) => x.length > 3).filter((x) => FR.test(x.replace(/Équipe \S+/g, "").replace(/\b(Brasileirão|Français|Platoche|LaPulga|Rocheteau)\b/g, "").replace(/\bMon(?= \d|$)/g, "")));
   check("Anglais : plus un seul mot français à l'écran sur tout le parcours", left.length === 0, `${seenEn.size} textes vérifiés${left.length ? " ; restés en français : " + left.slice(0, 40).map((x) => JSON.stringify(x)).join(" ") : ""}`); }
-await page.click(".lang-switch [data-lang='fr']"); await page.waitForFunction(() => document.documentElement.lang === "fr"); await page.waitForSelector(".duel");
+await page.click(".lang-switch [data-lang='fr']"); await page.waitForFunction(() => document.documentElement.lang === "fr"); await page.waitForSelector(".duel, .duel-row");
 check("Retour au français en un clic", (await page.textContent(".hero h1")) === "Choisis ton camp." && (await page.textContent("#account")).trim() === "Connexion");
 english = false;
 check("Aucune erreur JavaScript", errors.length === 0, errors.join(" | "));

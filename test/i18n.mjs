@@ -15,6 +15,7 @@ let app = fs.readFileSync(new URL("../site/public/app.js", import.meta.url), "ut
 app = app.replace(/\/\/[^\n]*/g, ""); // commentaires
 const a = app.indexOf("const DOCS_FR = {"), b = app.indexOf("const DOCS_EN = {");
 app = app.slice(0, a) + app.slice(b); // les pages d'information ont leur propre version anglaise
+{ const c = app.indexOf("const SHORT = {"), d = app.indexOf("function shortName"); if (c > 0 && d > c) app = app.slice(0, c) + app.slice(d); } // noms courts des clubs : jamais traduits
 const shell = fs.readFileSync(new URL("../site/public/index.html", import.meta.url), "utf8").replace(/<head>[\s\S]*<\/head>/, "");
 
 const cands = new Set();

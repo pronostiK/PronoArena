@@ -307,9 +307,16 @@ export function mergeArchive(archive, result, now) {
 
 // ---------- Verdict ----------
 const pick1N2 = (p) => (p[0] >= p[1] && p[0] >= p[2] ? "1" : p[2] >= p[1] ? "2" : "N");
+// « Favori ou nul » (choix de Kay, 6/12/2026) : sur un duel serré (moins de 8 points entre les deux victoires,
+// même règle que le badge « Duel serré » du site), le site annonce « favori ou nul » au lieu d'un vainqueur sec,
+// et le Verdict juge ce match là-dessus. Affichage seulement : les probabilités du moteur ne changent pas.
+// Ne s'applique qu'aux matchs dont le coup d'envoi suit la mise en ligne (pas de réécriture du passé).
+export const SERRE = 0.08;
+export const FAV_OU_NUL_DEPUIS = Date.parse("2026-12-07T00:00:00Z");
+export const favOuNul = (p) => (Math.abs(p[0] - p[2]) < SERRE ? (p[0] >= p[2] ? { choix: "1X", proba: p[0] + p[1] } : { choix: "X2", proba: p[2] + p[1] }) : null);
 const dcOf = (p) => [["1X", p[0] + p[1]], ["X2", p[1] + p[2]], ["12", p[0] + p[2]]].sort((x, y) => y[1] - x[1])[0][0];
 
-export async function buildVerdict(env, leagueIds, season, now = Date.now(), days = 30) {
+export async function buildVerdict(env, leagueIds, season, now = Date.now(), days = 30, fonDepuis = FAV_OU_NUL_DEPUIS) {
   const out = [];
   for (const id of leagueIds) {
     const lg = LEAGUES[id];
@@ -327,13 +334,15 @@ export async function buildVerdict(env, leagueIds, season, now = Date.now(), day
       if (!sc || now - e.ts > days * 86400000) continue;
       const [hg, ag] = sc;
       const res = hg > ag ? "1" : hg < ag ? "2" : "N";
+      const resDC = res === "N" ? "X" : res; // les doubles chances s'écrivent avec « X » pour le nul (1X, X2, 12)
       const prono = pick1N2(e.p), dc = dcOf(e.p);
+      const fon = e.ts >= fonDepuis ? favOuNul(e.p) : null;
       out.push({
         matchId: e.id, leagueId: id, competition: lg.name, date: new Date(e.ts).toISOString(),
         domicile: { nom: e.h[0], logo: (lg.national && flagUrl(e.h[0])) || e.h[1] || (lmap && clubLogo(lmap, e.h[0])) || null }, exterieur: { nom: e.a[0], logo: (lg.national && flagUrl(e.a[0])) || e.a[1] || (lmap && clubLogo(lmap, e.a[0])) || null }, // pronostics figés avant les drapeaux : on les remet
         score: { dom: hg, ext: ag },
-        moteur: { prono, proba: e.p[prono === "1" ? 0 : prono === "N" ? 1 : 2], doubleChance: dc, plus25: e.o25 },
-        juste: { "1N2": prono === res, doubleChance: dc.includes(res), plusMoins25: (e.o25 >= 0.5) === (hg + ag > 2.5) },
+        moteur: { prono, proba: e.p[prono === "1" ? 0 : prono === "N" ? 1 : 2], doubleChance: dc, plus25: e.o25, ...(fon && { favOuNul: fon.choix, probaFavOuNul: Math.round(fon.proba * 1000) / 1000 }) },
+        juste: { "1N2": prono === res, doubleChance: dc.includes(resDC), plusMoins25: (e.o25 >= 0.5) === (hg + ag > 2.5), ...(fon && { favOuNul: fon.choix.includes(resDC) }) },
         brier: ["1", "N", "2"].reduce((s, k, i) => s + (e.p[i] - (k === res ? 1 : 0)) ** 2, 0),
       });
     }

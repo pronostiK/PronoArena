@@ -241,7 +241,11 @@
     const best = Math.max(P.proba1, P.probaN, P.proba2);
     let main;
     if (best === P.probaN && P.probaN >= 0.3) main = `<span class="badge">⚖ Duel équilibré</span>`;
-    else if (Math.abs(P.proba1 - P.proba2) < 0.08) main = `<span class="badge">⚖ Duel serré</span>`;
+    else if (Math.abs(P.proba1 - P.proba2) < 0.08) {
+      // Duel serré : « favori ou nul » plutôt qu'un vainqueur sec (choix de Kay, 6/12/2026 ; même règle que le Verdict, src/build.js)
+      const home = P.proba1 >= P.proba2, fav = home ? D : E;
+      main = `<span class="badge">⚖ Duel serré</span><span class="badge ${home ? "b1" : "b2"}">${crest(fav, "crest crest-xxs")}${esc(shortName(fav.name))} ou nul ${pct((home ? P.proba1 : P.proba2) + P.probaN)}%</span>`;
+    }
     else { const fav = P.proba1 > P.proba2 ? D : E, strong = Math.max(P.proba1, P.proba2) >= 0.55; main = `<span class="badge ${P.proba1 > P.proba2 ? "b1" : "b2"}">${crest(fav, "crest crest-xxs")}${strong ? "Grand favori" : "Favori"}</span>`; }
     let goals = "";
     if (P.probaOver25 >= 0.6) goals = `<span class="badge">⚽ Match ouvert · 3 buts ou + ${pct(P.probaOver25)}%</span>`;
@@ -967,8 +971,10 @@
         const day = fmtDay(m.date);
         const head = day !== lastDay ? `<h2 class="day">${esc(day)}</h2>` : "";
         lastDay = day;
-        const name = m.moteur.prono === "1" ? m.domicile.nom : m.moteur.prono === "2" ? m.exterieur.nom : "Nul";
-        const ok = m.juste["1N2"];
+        // Duel serré (matchs joués depuis le 7/12/2026) : le moteur annonçait « favori ou nul », jugé là-dessus
+        const fon = m.moteur.favOuNul;
+        const name = fon ? `${fon === "1X" ? m.domicile.nom : m.exterieur.nom} ou nul` : m.moteur.prono === "1" ? m.domicile.nom : m.moteur.prono === "2" ? m.exterieur.nom : "Nul";
+        const ok = fon ? m.juste.favOuNul : m.juste["1N2"];
         return `${head}<article class="res">
           <div class="teams">
             <div class="team">${crest({ name: m.domicile.nom, logo: m.domicile.logo })}<b>${esc(m.domicile.nom)}</b></div>
@@ -976,7 +982,7 @@
             <div class="team">${crest({ name: m.exterieur.nom, logo: m.exterieur.logo })}<b>${esc(m.exterieur.nom)}</b></div>
           </div>
           <div class="res-line">
-            <span>Moteur : <b>${esc(name)}</b> <span class="muted">(${pct(m.moteur.proba)} %)</span>${sel === "all" ? ` <span class="muted">· ${esc(m.competition)}</span>` : ""}</span>
+            <span>Moteur : <b>${esc(name)}</b> <span class="muted">(${pct(fon ? m.moteur.probaFavOuNul : m.moteur.proba)} %)</span>${sel === "all" ? ` <span class="muted">· ${esc(m.competition)}</span>` : ""}</span>
             ${ok ? `<span class="ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Vu juste</span>` : `<span class="ko"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Raté</span>`}
           </div>
         </article>`;

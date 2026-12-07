@@ -312,7 +312,7 @@ const pick1N2 = (p) => (p[0] >= p[1] && p[0] >= p[2] ? "1" : p[2] >= p[1] ? "2" 
 // et le Verdict juge ce match là-dessus. Affichage seulement : les probabilités du moteur ne changent pas.
 // Ne s'applique qu'aux matchs dont le coup d'envoi suit la mise en ligne (pas de réécriture du passé).
 export const SERRE = 0.08;
-export const FAV_OU_NUL_DEPUIS = Date.parse("2026-12-07T00:00:00Z");
+export const FAV_OU_NUL_DEPUIS = Date.parse("2026-12-07T09:00:00Z");
 export const favOuNul = (p) => (Math.abs(p[0] - p[2]) < SERRE ? (p[0] >= p[2] ? { choix: "1X", proba: p[0] + p[1] } : { choix: "X2", proba: p[2] + p[1] }) : null);
 const dcOf = (p) => [["1X", p[0] + p[1]], ["X2", p[1] + p[2]], ["12", p[0] + p[2]]].sort((x, y) => y[1] - x[1])[0][0];
 

@@ -6,6 +6,7 @@
 //   - résultats : ceux du robot (/verdict, par championnat), contrôlés par l'historique football-data.co.uk si fourni.
 //   - matchs non affichés (hors des 10 publiés) : leur score vient de l'historique football-data.co.uk (noms rapprochés).
 // Usage : node test/lab/bilan-suivi.mjs <début ISO> <fin ISO> [history.json] [predictions.csv]
+// Option REGLAGES=<empreinte des réglages> : ne retient que les lignes portant ces réglages (sépare M0/M7 et M0/M7C).
 // ============================================================
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -51,7 +52,7 @@ const anchoredBy = (seq, limit) => !!sealFor(seq, limit);
 // 3. Résultats du robot (matchs publiés et terminés) + matchs attendus
 const results = new Map(), attendus = new Map();
 for (const id of Object.keys(NAMES)) {
-  const v = await get(`/verdict?leagueId=${id}&days=10`);
+  const v = await get(`/verdict?leagueId=${id}&days=${Math.min(120, Math.ceil((Date.now() - t0) / 86400000) + 2)}`);
   for (const m of v.matchs || []) { const ts = Date.parse(m.date); if (ts >= t0 && ts < t1) { results.set(`${id}:${m.matchId}`, [m.score.dom, m.score.ext]); attendus.set(`${id}:${m.matchId}`, `${m.domicile.nom} – ${m.exterieur.nom}`); } }
 }
 
@@ -76,7 +77,8 @@ function scoreFd(pick, ke) {
 
 // 5. Prédiction retenue pour chaque match (règle 3)
 const parMatch = new Map();
-for (const r of lignes) if (r.coup_envoi >= t0 && r.coup_envoi < t1) (parMatch.get(r.ligue + "|" + (r.match || r.seq)) || parMatch.set(r.ligue + "|" + (r.match || r.seq), []).get(r.ligue + "|" + (r.match || r.seq))).push(r);
+const REGLAGES = process.env.REGLAGES || null;
+for (const r of lignes) if ((!REGLAGES || r.params === REGLAGES) && r.coup_envoi >= t0 && r.coup_envoi < t1) (parMatch.get(r.ligue + "|" + (r.match || r.seq)) || parMatch.set(r.ligue + "|" + (r.match || r.seq), []).get(r.ligue + "|" + (r.match || r.seq))).push(r);
 const retenus = [], exclus = [];
 for (const [, rows] of parMatch) {
   const k = rows[0].match, ke = rows.at(-1).coup_envoi;
@@ -124,7 +126,7 @@ function bloc(l) {
   return { n: l.length, brierM0: m("m0", brier), brierM7: m("m7", brier), ecartBrier: m("m7", brier) - m("m0", brier), ic: [sims[250], sims[9749]], loglossM0: m("m0", logl), loglossM7: m("m7", logl), ecartLogloss: m("m7", logl) - m("m0", logl), m7Mieux: l.filter((r) => brier(r.m7, r.res) < brier(r.m0, r.res)).length };
 }
 const out = {
-  periode: [FROM, TO], journal: { lignes: lignes.length, sceaux: seals.length, chaine: rupture ? `rupture ligne ${rupture}` : "intacte" },
+  periode: [FROM, TO], reglages: REGLAGES, journal: { lignes: lignes.length, sceaux: seals.length, chaine: rupture ? `rupture ligne ${rupture}` : "intacte" },
   matchs: { avecLigne: parMatch.size, retenus: retenus.length, ancrageTardif: retenus.filter((r) => r.tardif).length, nonAffiches: retenus.filter((r) => !r.publie).length, exclus: exclus.length },
   principal: bloc(retenus.filter((r) => !r.tardif)), avecTardifs: bloc(retenus), sansNonAffiches: bloc(retenus.filter((r) => r.publie && !r.tardif)),
   parChampionnat: Object.fromEntries(Object.entries(NAMES).map(([id, n]) => [n, bloc(retenus.filter((r) => r.ligue === +id))])),

@@ -1,0 +1,39 @@
+name: Test tirs cadrés sur M7C (hors ligne)
+
+# Test hors ligne, sans rien publier : apport des tirs cadrés par-dessus M7C (test/lab/run-tirs-cadres.mjs).
+# Les fichiers football-data.co.uk sont téléchargés pendant l'exécution et jamais versés dans le dépôt ;
+# seuls les résultats agrégés sortent (journal + fichier de résultats en « artifact »).
+
+on:
+  push:
+    branches: [claude/project-thread-5pald7]
+    paths: [test/lab/run-tirs-cadres.mjs, .github/workflows/test-tirs-cadres.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Historique (dépôt public PronostiK) et fichiers football-data (tirs cadrés)
+        run: |
+          curl -sf -o history.json https://raw.githubusercontent.com/pronostik/pronostik/main/data/history.json
+          mkdir -p fd
+          for s in 2324 2425 2526 2627; do for c in F1 E0 SP1 I1 D1 P1 N1 E1 F2; do
+            curl -sf -o fd/${c}_${s}.csv https://www.football-data.co.uk/mmz4281/${s}/${c}.csv || echo "manquant ${c} ${s}"
+          done; done
+          ls -la fd
+      - name: Test
+        run: node test/lab/run-tirs-cadres.mjs history.json fd resultats-tirs-cadres.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resultats-tirs-cadres
+          path: resultats-tirs-cadres.json
+          retention-days: 30

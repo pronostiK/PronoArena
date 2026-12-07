@@ -27,7 +27,7 @@ jobs:
           curl -sf -o history.json https://raw.githubusercontent.com/pronostik/pronostik/main/data/history.json
           mkdir -p fd
           for s in 2324 2425 2526 2627; do for c in F1 E0 SP1 I1 D1 P1 N1 E1 F2; do
-            curl -sf -o fd/${c}_${s}.csv https://www.football-data.co.uk/mmz4281/${s}/${c}.csv || echo "manquant ${c} ${s}"
+            curl -sSfL -A "Mozilla/5.0" -o fd/${c}_${s}.csv -w "${c} ${s} %{http_code} %{size_download}\n" https://www.football-data.co.uk/mmz4281/${s}/${c}.csv || echo "manquant ${c} ${s}"
           done; done
           ls -la fd
       - name: Test

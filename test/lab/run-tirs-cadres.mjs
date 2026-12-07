@@ -40,6 +40,7 @@ const shift = (d, k) => new Date(Date.parse(d + "T12:00:00Z") + k * 864e5).toISO
 const sot = {}; // `${lg}|${date}|${home}|${away}` → [hst, ast, hg, ag]
 for (const lg of LGS) for (const f of fs.readdirSync(DIR).filter((x) => x.startsWith(CODE[lg] + "_"))) {
   const lines = fs.readFileSync(path.join(DIR, f), "latin1").replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
+  if (!lines.length) { console.log(`  ${f} : fichier vide`); continue; }
   const head = lines.shift().split(","), ix = (k) => head.indexOf(k);
   const [iD, iH, iA, iHG, iAG, iS, iT] = ["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "HST", "AST"].map(ix);
   if ([iD, iH, iA, iHG, iAG, iS, iT].some((i) => i < 0)) { console.log(`  ${f} : colonnes manquantes`); continue; }

@@ -237,6 +237,8 @@
     [/^(\d+) matchs offerts chaque jour\.$/, (m) => `${m[1]} free matches every day.`],
     [/^Fiabilité (élevée|moyenne|faible|—)$/, (m) => (m[1] === "—" ? "Reliability —" : `${REL[m[1]]} reliability`)],
     [/^Fiabilité (élevée|moyenne|faible|—) · (\S+) et (\S+) matchs analysés$/, (m) => `${m[1] === "—" ? "Reliability —" : REL[m[1]] + " reliability"} · ${m[2]} and ${m[3]} matches analysed`],
+    [/^(.+) ou nul (\d+)%$/, (m) => `${m[1]} or draw ${m[2]}%`],
+    [/^(.+) ou nul$/, (m) => (m[1] === "Victoire" ? null : `${m[1]} or draw`)],
     [/^⚽ Match ouvert · 3 buts ou \+ (\d+)%$/, (m) => `⚽ Open game · 3+ goals ${m[1]}%`],
     [/^🔒 Match fermé · 2 buts ou moins (\d+)%$/, (m) => `🔒 Tight game · 2 goals or fewer ${m[1]}%`],
     [/^⚽ Les deux marquent (\d+)%$/, (m) => `⚽ Both teams score ${m[1]}%`],

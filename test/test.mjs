@@ -285,6 +285,28 @@ check("Verdict par compétition", (await get("/verdict?leagueId=61")).matchs.eve
   const v = await buildVerdict(env, [6], season, Date.now(), 30);
   check("Verdict : drapeaux remis sur les sélections africaines", v.matchs.length === 1 && /flagcdn\.com\/w160\/gn\.png/.test(v.matchs[0].domicile.logo) && /flagcdn\.com\/w160\/er\.png/.test(v.matchs[0].exterieur.logo), JSON.stringify(v.matchs[0]?.domicile));
 }
+{ // « Favori ou nul » sur les duels serrés (choix de Kay, 6/12/2026) : affichage et jugement seulement, pas avant la mise en ligne
+  const { buildVerdict, archiveKey, FAV_OU_NUL_DEPUIS } = await import("../src/build.js");
+  const { srcKey } = await import("../src/sources.js");
+  const { LEAGUES } = await import("../src/config.js");
+  const season = 2026, store = new Map(), t1 = FAV_OU_NUL_DEPUIS + 86400000, t0 = FAV_OU_NUL_DEPUIS - 3600000;
+  store.set(archiveKey(61, season), JSON.stringify({
+    1: { id: 1, ts: t1, h: ["Lille", null], a: ["Lyon", null], p: [0.38, 0.28, 0.34], o25: 0.5, src: "fd" },        // serré, Lille favori, nul → juste
+    2: { id: 2, ts: t1 + 1, h: ["Nice", null], a: ["Monaco", null], p: [0.34, 0.29, 0.37], o25: 0.5, src: "fd" },     // serré, Monaco favori, Nice gagne → raté
+    3: { id: 3, ts: t1 + 2, h: ["PSG", null], a: ["Metz", null], p: [0.70, 0.18, 0.12], o25: 0.5, src: "fd" },        // pas serré : vainqueur sec
+    4: { id: 4, ts: t0, h: ["Lens", null], a: ["Brest", null], p: [0.38, 0.28, 0.34], o25: 0.5, src: "fd" },          // serré mais joué avant la mise en ligne : inchangé
+    5: { id: 5, ts: t1 + 3, h: ["Rennes", null], a: ["Angers", null], p: [0.55, 0.25, 0.20], o25: 0.5, src: "fd" },     // double chance 1X, nul
+  }));
+  store.set(srcKey(LEAGUES[61].src, season), JSON.stringify({ finished: [[1, 0, 0, 1, 1], [2, 0, 0, 2, 1], [3, 0, 0, 3, 0], [4, 0, 0, 1, 1], [5, 0, 0, 0, 0]] }));
+  const env = { PRONO_CACHE: { get: async (k, t) => (store.has(k) ? (t === "json" ? JSON.parse(store.get(k)) : store.get(k)) : null), put: async () => {} } };
+  const v = await buildVerdict(env, [61], season, t1 + 3600000, 30), by = Object.fromEntries(v.matchs.map((m) => [m.matchId, m]));
+  check("Duel serré : « favori ou nul » annoncé et jugé (nul = vu juste)", by[1]?.moteur.favOuNul === "1X" && by[1].moteur.probaFavOuNul === 0.66 && by[1].juste.favOuNul === true && by[1].juste["1N2"] === false, JSON.stringify(by[1]?.moteur));
+  check("Duel serré : favori à l'extérieur, victoire à domicile = raté", by[2]?.moteur.favOuNul === "X2" && by[2].juste.favOuNul === false);
+  check("Match pas serré : vainqueur sec, rien ne change", by[3] && by[3].moteur.favOuNul === undefined && by[3].juste.favOuNul === undefined && by[3].juste["1N2"] === true);
+  check("Duel serré joué avant la mise en ligne : pas réécrit", by[4] && by[4].moteur.favOuNul === undefined && by[4].juste["1N2"] === false);
+  check("Double chance : un nul compte juste pour 1X et X2 (défaut corrigé le 6/12/2026)", by[5]?.moteur.doubleChance === "1X" && by[5].juste.doubleChance === true && by[1].moteur.doubleChance === "12" && by[1].juste.doubleChance === false, `${by[5]?.moteur.doubleChance} / ${by[1].moteur.doubleChance}`);
+  check("Bilan « 1N2 justes » inchangé (calculé sur l'issue la plus probable)", v.bilan["1N2"] === 20, `${v.bilan["1N2"]} %`);
+}
 const LG = await get("/leagues");
 const UP = await get("/upcoming");
 check("Accueil : tous les matchs des 7 prochains jours, de plusieurs compétitions, triés par date", UP.success && UP.matchs.length >= 20 && new Set(UP.matchs.map((m) => m.leagueId)).size >= 6 && UP.matchs.every((m, i) => (i === 0 || Date.parse(m.date) >= Date.parse(UP.matchs[i - 1].date)) && Date.parse(m.date) < SIM.now + 7 * 86400000 && Math.abs(m.poisson.proba1 + m.poisson.probaN + m.poisson.proba2 - 1) < 0.01 && m.teams.domicile.name), `${UP.matchs.length} matchs, ${new Set(UP.matchs.map((m) => m.leagueId)).size} compétitions`);

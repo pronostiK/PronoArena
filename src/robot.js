@@ -20,7 +20,8 @@ import { refreshXgHist, xgHistStatus } from "./xghist.js";
 import { LEAGUES, BACKUP_AFTER_MS } from "./config.js";
 
 const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
-const MAX_PER_RUN = 3;
+let MAX_PER_RUN = 4; // 3 jusqu'au 07/12/2026 (offre gratuite : 50 appels sortants par exécution) ; 4 avec Workers Paid, pour la 2. Bundesliga et LaLiga 2 (test/lab/charge/RESULTAT-CHARGE.md)
+export function _setMaxPerRun(n) { MAX_PER_RUN = n; } // simulateur seulement (test/lab/charge/charge-robot.mjs)
 
 // Délai souhaité entre deux mises à jour d'une source
 function targetDelay(meta, kind, now) {

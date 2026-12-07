@@ -79,6 +79,10 @@ export const LEAGUES = {
   307: { name: "Saudi Pro League", logo: logo(2488), country: "Arabie saoudite", src: "espn:ksa.1" },
   // Italie, 2e division : ESPN (ita.2), matchs et logos vérifiés le 19/11/2026
   136: { name: "Serie B", logo: logo(99), country: "Italie", src: "espn:ita.2" },
+  // Allemagne et Espagne, 2es divisions : ESPN (ger.2, esp.2), matchs, saisons 2025-26 / 2026-27 et logos vérifiés le 07/12/2026.
+  // Moteur inchangé (pas de promus, pas de corners : ces deux championnats n'entrent ni dans le suivi M0/M7C ni dans ses empreintes)
+  79: { name: "2. Bundesliga", logo: logo(97), country: "Allemagne", src: "espn:ger.2" },
+  141: { name: "LaLiga 2", logo: logo(107), country: "Espagne", src: "espn:esp.2" },
   62: { name: "Ligue 2", logo: logo(96), country: "France", src: "espn:fra.2" },
   3: { name: "Europa League", logo: logo(2310), country: "Europe", src: "espn:uefa.europa", cup: true, domestic: ESPN_DOMESTIC },
   848: { name: "Conference League", logo: logo(20296), country: "Europe", src: "espn:uefa.europa.conf", cup: true, domestic: ESPN_DOMESTIC },

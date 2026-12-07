@@ -322,3 +322,11 @@ Objectif conservé : abonnement à **5 €/mois**. Aucun paiement, aucun abonnem
 - src/elo-cup.js + src/elo-cup-seed.js (asOf 04/11/2026), α = MODEL.cupElo.alpha (0,4), Ligue des champions seulement.
 - /status → championnatsUtilises contient "elo-commun" ; `sansElo` liste les clubs sans Elo (calcul d'avant conservé pour eux).
 - Rafraîchir le seed : scripts dans test/lab/cdc-elo/, résultats dans test/lab/RESULTATS-CDC-ELO.md.
+
+## 07/12/2026 — 2. Bundesliga et LaLiga 2 ajoutées (après le passage à Workers Paid le 5/12) — PAS ENCORE EN LIGNE
+- 2. Bundesliga : identifiant site 79, `src: "espn:ger.2"`, logo ESPN 97. LaLiga 2 : identifiant 141, `src: "espn:esp.2"`, logo ESPN 107. Vérifiés chez ESPN le 07/12 : saisons 2025-26 et 2026-27, matchs à venir, logos des clubs.
+- Moteur tel quel : pas de promus, pas de corners, hors suivi M0/M7C (empreinte b1c31e33… inchangée). Pas d'absents (Bzzoiro non vérifié pour ces deux ligues).
+- Robot (offre payante : 10 000 appels sortants par exécution) : 4 sources par passage au lieu de 3 (`MAX_PER_RUN`, robot.js), 34 appels ESPN par passage au lieu de 30 (`ESPN_BUDGET`, sources.js). Mesure : test/lab/charge/RESULTAT-CHARGE.md (pire attente 8,3 h → 6,8 h). Si ESPN refuse de nouveau (/status → espn), remettre 30.
+- Site : petit « 2 » écrit sur la puce de ces deux ligues sur téléphone (le logo de la 2. Bundesliga est celui de la Bundesliga). Cache `?v=dp46`.
+- Aperçu : `node test/ligues2-preview.mjs <dossier>`. Tests : 369 OK.
+- À vérifier après mise en ligne : /status → `espn:ger.2@2026/2025`, `espn:esp.2@2026/2025` remplies (quelques heures), puis vrais logos à l'écran.

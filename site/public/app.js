@@ -14,7 +14,8 @@
   const I18N = window.DP_I18N || { lang: "fr", locale: I18N.locale, t: (x) => x };
 
   // Ordre d'affichage des compétitions
-  const ORDER = [61, 2, 39, 140, 135, 78, 3, 848, 62, 94, 88, 40, 71, 307, 136, 5, 15, 4];
+  const DIV2_TAG = new Set([79, 141]);
+  const ORDER = [61, 2, 39, 140, 135, 78, 3, 848, 62, 94, 88, 40, 71, 307, 136, 79, 141, 5, 15, 4];
 
   // ---------- Outils ----------
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -283,7 +284,9 @@
   // Puces compétitions : le logo officiel ; le nom s'affiche seulement si l'image ne charge pas
   const chip = (l, current) => {
     const name = `<span class="chip-name">${esc(l.nom)}</span>`;
-    return `<button type="button" class="chip${l.logo ? " chip-logo" : ""}" data-league="${l.id}" aria-pressed="${l.id === current}" aria-label="${esc(l.nom)}" title="${esc(l.nom)}">${l.logo ? `<img src="${esc(l.logo)}" alt="" width="40" height="40" data-fallback="${esc(name)}">` : name}</button>`;
+    // 2es divisions dont le logo ne porte pas le « 2 » (2. Bundesliga : même logo que la Bundesliga) : petit « 2 » écrit sur la puce
+    const tag = l.logo && DIV2_TAG.has(l.id) ? `<span class="chip-tag" aria-hidden="true">2</span>` : "";
+    return `<button type="button" class="chip${l.logo ? " chip-logo" : ""}" data-league="${l.id}" aria-pressed="${l.id === current}" aria-label="${esc(l.nom)}" title="${esc(l.nom)}">${l.logo ? `<img src="${esc(l.logo)}" alt="" width="40" height="40" data-fallback="${esc(name)}">${tag}` : name}</button>`;
   };
   const chips = (list, current, extra = "", cls = "") => `<div class="chips${cls}" role="group" aria-label="Compétitions">${extra}${list.map((l) => chip(l, current)).join("")}</div>`;
   // Colonne des compétitions à gauche (défile de haut en bas, reste visible pendant la lecture)

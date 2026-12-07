@@ -56,10 +56,11 @@ const ymd = (ts) => new Date(ts).toISOString().slice(0, 10).replace(/-/g, "");
 
 // ESPN n'accepte qu'un seul jour par appel (vérifié en réel : toute période renvoie 400).
 // Budget par passage du robot : Cloudflare gratuit limite à 50 appels sortants par exécution.
-export const ESPN_BUDGET = 30; // rythme prudent : ESPN refuse (403) quand on l'appelle trop vite
+export let ESPN_BUDGET = 34; // rythme prudent : ESPN refuse (403) quand on l'appelle trop vite. 30 jusqu'au 07/12/2026 ; 34 avec Workers Paid (2. Bundesliga, LaLiga 2 : test/lab/charge/RESULTAT-CHARGE.md)
 // En-tête de navigateur neutre (sans nom de site) pour les appels ESPN
 export const ESPN_HEADERS = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36", Accept: "application/json" };
 const espnBudget = { left: ESPN_BUDGET };
+export function _setEspnBudget(n) { ESPN_BUDGET = n; } // simulateur seulement (test/lab/charge/charge-robot.mjs)
 export const resetEspnBudget = () => { espnBudget.left = ESPN_BUDGET; };
 export const espnBudgetLeft = () => espnBudget.left;
 // Prend un appel sur le budget ESPN du passage (cartons, fautes… des face-à-face : h2hstats.js). false = budget épuisé

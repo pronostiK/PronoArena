@@ -25,7 +25,9 @@ export function _setMaxPerRun(n) { MAX_PER_RUN = n; } // simulateur seulement (t
 
 // Délai souhaité entre deux mises à jour d'une source
 function targetDelay(meta, kind, now) {
-  if (meta?.error) return kind === "history" ? 7 * DAY : 30 * MIN;
+  // Saison précédente en erreur : revue dans 7 jours. Sauf un refus passager (403 / 429) en plein remplissage : revue dans 30 min
+  // (la pause ESPN protège déjà la source) ; sinon la saison restait à moitié chargée une semaine (2. Bundesliga, 08/12/2026).
+  if (meta?.error) return kind === "history" && !(meta.complete === false && /\[(403|429)\]/.test(meta.error)) ? 7 * DAY : 30 * MIN;
   if (!meta || meta.complete === false) return 0;            // saison en cours de remplissage
   if (kind === "history") return 30 * DAY;                    // saison terminée : quasi figée
   if (meta.live || (meta.nextTs && meta.nextTs < now + 30 * MIN && meta.nextTs > now - 3 * HOUR)) return 15 * MIN; // match en cours / imminent

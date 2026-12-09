@@ -1253,6 +1253,13 @@ console.log("\n— Variante cachée M7-40 —");
   check("M7-40 : non retenue, aucune variante active en production", Object.keys(SUIVI_V).length === 0);
 }
 
+// Saison précédente refusée (403) en plein remplissage : revue 30 min plus tard, pas 7 jours (2. Bundesliga, 08/12/2026)
+{
+  const t = Date.UTC(2026, 11, 8, 8), src = [{ src: "espn:ger.2", season: 2025, kind: "history", main: false }];
+  const due = (error, complete) => pickDue(src, { "espn:ger.2@2025": { updatedAt: t - 31 * 60000, error, complete } }, t).length === 1;
+  check("Saison précédente refusée (403) pendant le remplissage : réessayée après 30 min", due("ESPN ger.2 [403]", false));
+  check("Saison précédente en vraie erreur (400) ou déjà complète : attend toujours 7 jours", !due("ESPN ger.2 [400]", false) && !due("ESPN ger.2 [403]", true));
+}
 console.log(`\n${ok} réussis, ${ko} échoués`);
 Date.now = realNow;
 process.exit(ko ? 1 : 0);

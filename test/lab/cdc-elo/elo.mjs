@@ -2,14 +2,20 @@ import { run, summary, mean, DOM, CL } from "./harness.mjs";
 import { MODEL } from "./src/config.js";
 // Elo commun : tous les matchs (championnats + Ligue des champions) dans l'ordre du temps, un seul classement pour tous les clubs.
 const P = { K: 20, Kcl: 32, home: 60, carry: 0.8, start: 1500 };
+// P.S (10/12/2026) : décalage par championnat. Un club démarre à start + S × ln(coef de son championnat) (Premier League = 1),
+// au lieu de 1500 pour tous : sans lui, un club qui domine un petit championnat (Viking, Bodø, Porto) passait devant Bayern ou City.
+// Club sans championnat dans nos données (Slavia, Shakhtar, Sabah…) : coef P.unk. S = 0 : calcul d'avant (seed du 04/11/2026).
+export const LG_COEF = { eng: 1, esp: .96, ita: .94, ger: .94, fra: .88, por: .84, ned: .82, bel: .78, tur: .76, sco: .72, nor: .7, aut: .72, gre: .7 };
 export function eloSnapshots(P) {
+  const S = P.S || 0, off = (lg) => S * Math.log(LG_COEF[lg] ?? P.unk ?? 1);
+  const lgFirst = {}; for (const m of DOM) for (const id of [m.homeId, m.awayId]) if (!(id in lgFirst)) lgFirst[id] = m.lg;
   const ev = [...DOM.map((m) => ({ ...m, t: "d" })), ...CL.map((m) => ({ ts: m.ts, homeId: m.hId, awayId: m.aId, hg: m.hg, ag: m.ag, season: m.season, t: "c", ref: m }))].sort((a, b) => a.ts - b.ts || (a.t === "c") - (b.t === "c"));
   const elo = {}, last = {}, lgOf = {}, snap = new Map();
-  const mean_ = (lg) => { const v = Object.entries(lgOf).filter(([, l]) => l === lg).map(([id]) => elo[id]).filter((x) => x !== undefined); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : P.start; };
+  const mean_ = (lg) => { const v = Object.entries(lgOf).filter(([, l]) => l === lg).map(([id]) => elo[id]).filter((x) => x !== undefined); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : P.start + off(lg); };
   for (const f of ev) {
     for (const id of [f.homeId, f.awayId]) {
-      if (elo[id] === undefined) elo[id] = P.start;
-      else if (last[id] !== undefined && f.season !== last[id]) { const c = lgOf[id] ? mean_(lgOf[id]) : P.start; elo[id] = c + (elo[id] - c) * P.carry; }
+      if (elo[id] === undefined) elo[id] = P.start + off(lgFirst[id]);
+      else if (last[id] !== undefined && f.season !== last[id]) { const c = lgOf[id] ? mean_(lgOf[id]) : P.start + off(lgFirst[id]); elo[id] = c + (elo[id] - c) * P.carry; }
       last[id] = f.season;
       if (f.t === "d") lgOf[id] = f.lg;
     }

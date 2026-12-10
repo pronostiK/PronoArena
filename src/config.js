@@ -27,7 +27,9 @@ export const MODEL = {
   eloMix: { alpha: 0.25, slope: 0.514, cut1: -0.904, cut2: 0.29 },
   // Coupes d'Europe : Elo commun des clubs mélangé au calcul (23-24/11/2026, accord de Kay). 40 % d'une prévision tirée de l'écart d'Elo
   // (régression ordonnée réglée sur 2024-25) ; test/lab/RESULTATS-CDC-ELO.md. Ligue des champions seulement (lg.cupElo).
-  cupElo: { alpha: 0.4, slope: 0.5, cut1: -0.6, cut2: 0.1, home: 60, K: 32 },
+  // 10/12/2026 (accord de Kay) : Elo avec décalage par championnat et rafraîchi chaque lundi (championnats compris), 60 % d'Elo,
+  // loi réglée sur 2024-25 : Brier 0,5228 → 0,5087 (24-25), 0,5616 → 0,5561 (25-26), 0,5566 → 0,5292 (26-27). Avant : alpha 0,4, slope 0,5.
+  cupElo: { alpha: 0.6, slope: 0.4, cut1: -0.6, cut2: 0.1, home: 60, K: 32 },
   maxGoalsCalc: 10,
   maxGoalsMatrix: 5,
   lambdaMin: 0.2,

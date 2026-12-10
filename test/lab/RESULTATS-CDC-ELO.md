@@ -16,3 +16,27 @@ Seed statique au 04/11/2026 (src/elo-cup-seed.js), mis à jour ensuite par les m
 - Galatasaray et Sabah s'éloignent du marché ; Real Madrid ne bouge presque pas.
 - Seed figé : les matchs nationaux ne mettent pas l'Elo à jour (seuls les matchs de C1 le font).
 - Rafraîchir le seed : test/lab/cdc-elo/mkseed.mjs.
+
+## Révision du 10/12/2026 (accord de Kay) : décalage par championnat + Elo rafraîchi
+Constat : en réel, la C1 faisait 0,640 de Brier (36 matchs des 24-25/11 et 8-9/12, 47 % justes), loin du test (0,53). Deux causes :
+1. **Seed figé** au 04/11 : les matchs de championnat n'entraient plus dans l'Elo (seuls ceux de C1 le mettaient à jour), alors que le test, lui, les comptait.
+2. **Pas de décalage entre championnats** : tous les clubs partaient de 1500, les championnats n'étant reliés que par quelques matchs européens.
+   Résultat : Viking 1735 et Bodø/Glimt 1730 devant Manchester City (1716), Porto (1814) devant le Bayern (1780).
+
+Correctif : un club démarre à 1500 + S × ln(coef de son championnat) (Premier League = 1 ; club sans championnat chez nous : coef 0,62), S = 900 ;
+part d'Elo 0,6 ; loi Elo → probabilités réglée sur 2024-25 seulement (s 0,4, c1 −0,6, c2 0,1). Script : `cdc-elo/decalage.mjs`.
+
+| Saison (Brier, plus bas = mieux) | Avant (S = 0, α = 0,4) | Après (S = 900, α = 0,6) |
+|---|---|---|
+| 24-25 (réglage) | 0,5228 | 0,5087 |
+| 25-26 (hors réglage) | 0,5616 | 0,5561 |
+| 26-27 (hors réglage) | 0,5566 | 0,5292 |
+
+Rejeu des 36 matchs vus sur le site (24-25/11, 8-9/12) : en ligne (seed figé) 0,6467 et 47 % justes ; après correctif 0,6248 et 50 %.
+Le calcul Poisson seul faisait 0,6200 sur ces 36 matchs (échantillon trop petit pour conclure ; sur les 3 saisons, le correctif est meilleur partout).
+Nuls annoncés / observés (après) : 16,6 / 13,7 % (24-25), 17,2 / 18,0 % (25-26), 16,8 / 17,8 % (26-27).
+Arsenal – Real Madrid (9/12) : 47 % Arsenal en ligne, 49 % après correctif ; les cotes du marché donnaient ≈ 46 / 18 / 36 (Arsenal à domicile favori aussi).
+
+Nouveau seed (65 clubs, au 09/12/2026) : Barcelone 1818, Real 1809, PSG 1804, Arsenal 1758, Bayern 1687, City 1668… Bodø 1486, Viking 1457.
+Rafraîchir : dans `cdc-elo/`, lien `src` → `../../../src`, CSV football-data.co.uk dans `data/`, puis `node fetch_cl.mjs && node mkseed.mjs`
+(contrôles intégrés : rien n'est écrit si un club de la C1 en cours n'a pas de note). Le robot recalcule la C1 dès que `asOf` du seed change (`index._cupEloAsOf`).

@@ -18,6 +18,7 @@ import { refreshCorners, cornersStatus, liaisonComplete, LIAISON_STRICTE } from 
 import { logSuivi, logSuiviX, logSuiviV, SUIVI_LEAGUES } from "./suivi.js";
 import { refreshXgHist, xgHistStatus } from "./xghist.js";
 import { LEAGUES, BACKUP_AFTER_MS } from "./config.js";
+import { CUP_ELO_SEED } from "./elo-cup-seed.js";
 
 const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 let MAX_PER_RUN = 4; // 3 jusqu'au 07/12/2026 (offre gratuite : 50 appels sortants par exécution) ; 4 avec Workers Paid, pour la 2. Bundesliga et LaLiga 2 (test/lab/charge/RESULTAT-CHARGE.md)
@@ -246,6 +247,8 @@ export async function runRobot(env, now = Date.now()) {
   // Ce moment (index._m7cDepart) est le départ de l'évaluation M0/M7C : les lignes antérieures sont une transition, non comptée.
   if (LIAISON_STRICTE && !index._m7cDepart && liaisonComplete(index, season)) { index._m7cDepart = now; for (const id of SUIVI_LEAGUES) if (LEAGUES[id]?.robot !== false) toRebuild.add(id); }
   if (!LIAISON_STRICTE && index._m7cDepart) { index._m7cRetour = now; delete index._m7cDepart; }
+  // Elo commun de la C1 : nouveau fichier (rafraîchi chaque lundi par .github/workflows/elo-c1.yml) = recalcul unique des compétitions concernées
+  if (index._cupEloAsOf !== CUP_ELO_SEED.asOf) { index._cupEloAsOf = CUP_ELO_SEED.asOf; for (const [id, lg] of Object.entries(LEAGUES)) if (lg.cupElo && lg.robot !== false) toRebuild.add(Number(id)); }
   if (index._natRev !== 2) { index._natRev = 2; for (const [id, lg] of Object.entries(LEAGUES)) if (lg.national && lg.robot !== false) toRebuild.add(Number(id)); }
   // Sélections : notes Elo rafraîchies une fois par semaine (tous les matchs internationaux)
   if (now - (index._nationsAt || 0) > 7 * DAY) {

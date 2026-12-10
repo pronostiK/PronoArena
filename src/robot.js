@@ -248,7 +248,8 @@ export async function runRobot(env, now = Date.now()) {
   if (LIAISON_STRICTE && !index._m7cDepart && liaisonComplete(index, season)) { index._m7cDepart = now; for (const id of SUIVI_LEAGUES) if (LEAGUES[id]?.robot !== false) toRebuild.add(id); }
   if (!LIAISON_STRICTE && index._m7cDepart) { index._m7cRetour = now; delete index._m7cDepart; }
   // Elo commun de la C1 : nouveau fichier (rafraîchi chaque lundi par .github/workflows/elo-c1.yml) = recalcul unique des compétitions concernées
-  if (index._cupEloAsOf !== CUP_ELO_SEED.asOf) { index._cupEloAsOf = CUP_ELO_SEED.asOf; for (const [id, lg] of Object.entries(LEAGUES)) if (lg.cupElo && lg.robot !== false) toRebuild.add(Number(id)); }
+  const cupEloRev = `${CUP_ELO_SEED.asOf}:noms1`; // « noms1 » : correspondances de noms du 10/12/2026 (Bayern, Sporting, Slavia)
+  if (index._cupEloAsOf !== cupEloRev) { index._cupEloAsOf = cupEloRev; for (const [id, lg] of Object.entries(LEAGUES)) if (lg.cupElo && lg.robot !== false) toRebuild.add(Number(id)); }
   if (index._natRev !== 2) { index._natRev = 2; for (const [id, lg] of Object.entries(LEAGUES)) if (lg.national && lg.robot !== false) toRebuild.add(Number(id)); }
   // Sélections : notes Elo rafraîchies une fois par semaine (tous les matchs internationaux)
   if (now - (index._nationsAt || 0) > 7 * DAY) {

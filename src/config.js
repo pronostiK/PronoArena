@@ -94,7 +94,9 @@ export const LEAGUES = {
   // espn : même compétition chez ESPN (cartons, fautes, hors-jeu et corners des face-à-face, h2hstats.js)
   // sc : compétition SportScore (sportscore.com) qui donne le score en direct ; live : compétition ESPN qui donne le score en direct (ESPN suit la Turquie, pas la Belgique, l'Écosse ni la CAN → SportAPI)
   203: { name: "Süper Lig", logo: logo(18), country: "Turquie", src: "sp:16", live: "espn:tur.1", logosc: ["turkish-super-league", "super-lig", "turkish-super-lig", "trendyol-super-lig", "turkey-super-lig"] },
-  144: { name: "Pro League", logo: logo(6), country: "Belgique", src: "sp:5", sc: "belgian-pro-league", espn: "espn:bel.1" },
+  // 10/12/2026 (demande de Kay, 33 % de justes) : correction des promus (Lommel, Courtrai, Beveren), meilleure sur les 3 saisons rejouées
+  // (Brier 0,6065 → 0,6041 en 24-25, 0,6287 → 0,6272 en 25-26, 0,5627 → 0,5578 en 26-27 ; test/lab/RESULTATS-BELGIQUE.md). Hors suivi M0/M7C.
+  144: { name: "Pro League", logo: logo(6), country: "Belgique", src: "sp:5", sc: "belgian-pro-league", espn: "espn:bel.1", promus: true },
   179: { name: "Scottish Premiership", logo: logo(45), country: "Écosse", src: "sp:88", sc: "scottish-premiership", espn: "espn:sco.1" },
   // CAN : qualifications (72) et phase finale (123) réunies ; sélections notées par l'Elo des sélections
   6: { name: "Qualifications CAN", logo: logo(76), country: "Afrique", src: "sp:72+123", sc: "caf-africa-cup-of-nations", cup: true, national: true },

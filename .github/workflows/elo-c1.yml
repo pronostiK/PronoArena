@@ -1,0 +1,55 @@
+name: Elo commun Ligue des champions (rafraîchissement hebdomadaire)
+
+# Chaque lundi : recalcule l'Elo commun des clubs (championnats + Ligue des champions, décalage par championnat)
+# à partir des résultats publics (football-data.co.uk pour les championnats, ESPN pour la C1), puis remplace
+# src/elo-cup-seed.js. La publication sur main déclenche la mise en ligne Cloudflare ; le robot recalcule alors
+# la C1 une fois (index._cupEloAsOf). Si un contrôle ou un test échoue, rien n'est publié.
+# Exception à la règle « accord de Kay avant chaque mise en ligne », accordée par Kay le 10/12/2026 pour ce robot seulement.
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"   # lundi 05h17 UTC, après les matchs de championnat du week-end
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Résultats des championnats (football-data.co.uk)
+        run: |
+          cd test/lab/cdc-elo
+          mkdir -p data
+          ln -sfn ../../../src src
+          for s in 2324 2425 2526 2627 2728 2829; do
+            for c in E0 SP1 I1 D1 F1 P1 N1 B1 T1 SC0 G1; do
+              curl -sfL -m 60 -o data/${c}_$s.csv https://www.football-data.co.uk/mmz4281/$s/$c.csv || rm -f data/${c}_$s.csv
+            done
+          done
+          for c in AUT NOR; do curl -sfL -m 60 -o data/new_$c.csv https://www.football-data.co.uk/new/$c.csv; done
+
+      - name: Résultats de la Ligue des champions (ESPN)
+        run: cd test/lab/cdc-elo && node fetch_cl.mjs
+
+      - name: Calcul et contrôles
+        run: cd test/lab/cdc-elo && node mkseed.mjs ../../../src/elo-cup-seed.js
+
+      - name: Tests
+        run: npm test
+
+      - name: Publication
+        run: |
+          git config user.name "elo-c1-robot"
+          git config user.email "actions@users.noreply.github.com"
+          git add src/elo-cup-seed.js test/lab/cdc-elo/data/cl.json
+          if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
+          git commit -m "Elo commun C1 : rafraîchissement hebdomadaire ($(date -u +%Y-%m-%d))"
+          git push

@@ -10,8 +10,11 @@ export const eloKey = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g
 
 const KEYS = Object.keys(CUP_ELO_SEED.ratings);
 // Nom du site -> clé du seed : égalité, sinon tous les mots du plus court contenus dans l'autre, à condition qu'une seule clé convienne
+// Noms de football-data qui ne ressemblent pas à ceux d'ESPN (vus dans /status, rubrique elo-commun → sansElo, le 10/12/2026)
+const ALIAS = { "bayern munchen": "bayern munich", "sporting clube portugal": "sporting cp", "slavia praha": "slavia prague" };
 export function seedKeyFor(name) {
-  const k = eloKey(name); if (!k) return null;
+  let k = eloKey(name); if (!k) return null;
+  if (ALIAS[k]) k = ALIAS[k];
   if (CUP_ELO_SEED.ratings[k] !== undefined) return k;
   const tk = new Set(k.split(" "));
   const hits = KEYS.filter((s) => { const ts = new Set(s.split(" ")); const [small, big] = ts.size <= tk.size ? [ts, tk] : [tk, ts]; return [...small].every((w) => big.has(w)); });

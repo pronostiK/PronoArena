@@ -2,17 +2,20 @@ import fs from "node:fs";
 import { computeTeamRatings, computeElo, calculate_match_prediction } from "../../../src/model.js";
 import { MODEL } from "../../../src/config.js";
 const D = process.env.FD_DATA || new URL("./data/", import.meta.url).pathname;
-const parse = (f) => { if (!fs.existsSync(f)) return []; const L = fs.readFileSync(f, "utf8").replace(/^﻿/, "").trim().split(/\r?\n/); const h = L[0].split(","); return L.slice(1).map((l) => { const c = l.split(","), o = {}; h.forEach((k, i) => (o[k] = c[i])); return o; }).filter((o) => o.FTHG !== "" && o.FTHG !== undefined); };
+const parse = (f) => { if (!fs.existsSync(f)) return []; const L = fs.readFileSync(f, "utf8").replace(/^﻿/, "").trim().split(/\r?\n/); const h = L[0].split(","); return L.slice(1).map((l) => { const c = l.split(","), o = {}; h.forEach((k, i) => (o[k] = c[i])); return o; }).filter((o) => (o.FTHG ?? o.HG) !== "" && (o.FTHG ?? o.HG) !== undefined); };
 const seasonOf = (d) => (+d.slice(5, 7) >= 7 ? +d.slice(0, 4) : +d.slice(0, 4) - 1);
 const br = (p, k) => p.reduce((s, v, i) => s + (v - (i === k ? 1 : 0)) ** 2, 0);
 export function run(code, opts = {}) {
   const all = [];
-  for (const s of ["2324", "2425", "2526", "2627"]) for (const o of parse(`${D}${code}_${s}.csv`)) { const [dd, mm, yy] = o.Date.split("/"); const date = `${yy.length === 2 ? "20" + yy : yy}-${mm}-${dd}`; all.push({ date, home: o.HomeTeam, away: o.AwayTeam, hg: +o.FTHG, ag: +o.FTAG, H: +o.AvgH || +o.B365H, Dd: +o.AvgD || +o.B365D, A: +o.AvgA || +o.B365A }); }
+  const cal = code.startsWith("new_");
+  if (cal) for (const o of parse(`${D}${code}.csv`).filter((o) => o.HG !== "" && +o.Season >= 2023)) { const [dd, mm, yy] = o.Date.split("/"); all.push({ date: `${yy}-${mm}-${dd}`, season: +o.Season, home: o.Home, away: o.Away, hg: +o.HG, ag: +o.AG, H: +o.AvgCH, Dd: +o.AvgCD, A: +o.AvgCA }); }
+  else for (const s of ["2324", "2425", "2526", "2627"]) for (const o of parse(`${D}${code}_${s}.csv`)) { const [dd, mm, yy] = o.Date.split("/"); const date = `${yy.length === 2 ? "20" + yy : yy}-${mm}-${dd}`; all.push({ date, home: o.HomeTeam, away: o.AwayTeam, hg: +o.FTHG, ag: +o.FTAG, H: +o.AvgH || +o.B365H, Dd: +o.AvgD || +o.B365D, A: +o.AvgA || +o.B365A }); }
+  const sOf = (m) => (cal ? m.season : seasonOf(m.date));
   all.sort((a, b) => a.date.localeCompare(b.date));
-  const fin = all.map((m, i) => ({ id: i, homeId: m.home, awayId: m.away, hg: m.hg, ag: m.ag, ts: Date.parse(m.date + "T12:00:00Z"), season: seasonOf(m.date), date: m.date }));
+  const fin = all.map((m, i) => ({ id: i, homeId: m.home, awayId: m.away, hg: m.hg, ag: m.ag, ts: Date.parse(m.date + "T12:00:00Z"), season: sOf(m), date: m.date }));
   const rows = [];
-  for (const date of [...new Set(all.filter((m) => m.date >= "2024-08-01").map((m) => m.date))]) {
-    const S = seasonOf(date);
+  for (const date of [...new Set(all.filter((m) => (cal ? m.season >= 2024 : m.date >= "2024-08-01")).map((m) => m.date))]) {
+    const S = cal ? all.find((m) => m.date === date).season : seasonOf(date);
     const past = fin.filter((f) => f.date < date && f.season >= S - 1);
     if (past.length < 20) continue;
     let newcomers = null;

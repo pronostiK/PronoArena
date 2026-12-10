@@ -73,7 +73,8 @@ export const LEAGUES = {
   94: { name: "Liga Portugal", logo: logo(14), country: "Portugal", src: "fd:PPL", backup: "espn:por.1", promus: true },
   88: { name: "Eredivisie", logo: logo(11), country: "Pays-Bas", src: "fd:DED", backup: "espn:ned.1", promus: true },
   40: { name: "Championship", logo: logo(24), country: "Angleterre", src: "fd:ELC", backup: "espn:eng.2" },
-  71: { name: "Brasileirão", logo: logo(85), country: "Brésil", src: "fd:BSA", backup: "espn:bra.1" },
+  // 11/12/2026 (accord de Kay) : promus activés, meilleurs sur les 3 saisons rejouées (Brier 0,6173 → 0,6142 / 0,5974 → 0,5971 / 0,6040 → 0,6035). Hors suivi.
+  71: { name: "Brasileirão", logo: logo(85), country: "Brésil", src: "fd:BSA", backup: "espn:bra.1", promus: true },
   // domesticEspn : championnats ESPN dont les équipes jouent aussi la Ligue des champions mais n'existent pas chez football-data
   // (Turquie, Belgique, Écosse, Norvège, Autriche, Grèce, Tchéquie). Leurs forces sont retrouvées par la correspondance d'identifiants football-data -> ESPN (compos.js).
   2: { name: "Ligue des champions", logo: logo(2), country: "Europe", src: "fd:CL", backup: "espn:uefa.champions", cup: true, coefPower: 1.5, cupElo: true, domestic: FD_DOMESTIC, domesticEspn: ["espn:tur.1", "espn:bel.1", "espn:sco.1", "espn:nor.1", "espn:aut.1", "espn:gre.1", "espn:cze.1"] },

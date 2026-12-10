@@ -13,3 +13,10 @@
 Brier : 0,6065 → 0,6041 (24-25), 0,6287 → 0,6272 (25-26), 0,5627 → 0,5578 (26-27) (`belgique/promus.mjs`).
 Non retenu : part d'Elo 0,4 / 0,55 / 0,7 (gain ≤ 0,001). Turquie, Écosse : promus pas meilleurs sur toutes les saisons.
 Belgique hors suivi M0/M7C : évaluation intacte.
+
+## Autres championnats hors évaluation (11/12/2026, accord de Kay pour publier si meilleur sur chaque saison)
+Même test des promus (`belgique/promus-autres.mjs <code>`), règle : meilleur sur les 3 saisons, sinon rien.
+- **Brasileirão (BRA) : retenu.** 0,6173 → 0,6142 (2024), 0,5974 → 0,5971 (2025), 0,6040 → 0,6035 (2026).
+- Süper Lig (T1) : non retenu (pire en 24-25 et 26-27). Scottish Premiership (SC0) : non retenu (pire en 24-25 et 26-27).
+- 2. Bundesliga, Serie B, LaLiga 2 : aucun effet (6 nouveaux clubs par saison, promus + relégués : au-delà du garde-fou de 4, la correction ne s'applique pas).
+- Saudi Pro League : pas de cotes historiques disponibles, non testé.

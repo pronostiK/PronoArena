@@ -1,0 +1,15 @@
+# Pro League belge : contrôle du 10/12/2026 (demande de Kay : « 33 % de pronostics justes »)
+
+**En ligne (Verdict)** : 18 matchs (20-29/11/2026), 6 justes (33 %), Brier 0,643.
+**Bookmakers sur ces 18 matchs** (cotes moyennes football-data.co.uk) : 10 justes (56 %), Brier 0,571.
+Écarts principaux : Lommel à domicile (moteur 44-50 %, marché 30-35 %, perdu deux fois), Antwerp – Anderlecht, Westerlo – La Louvière.
+
+**Rejeu du moteur** (`belgique/bt.mjs`, CSV football-data.co.uk dans `belgique/data/`) :
+24-25 : 304 matchs, moteur 0,6065 (51 %), bookmakers 0,5904 (52 %)
+25-26 : 311 matchs, moteur 0,6287 (45 %), bookmakers 0,6109 (47 %)
+26-27 : 117 matchs, moteur 0,5627 (61 %), bookmakers 0,5387 (62 %)
+
+**Correctif adopté (accord de Kay, 10/12/2026 23:52)** : correction des promus (Lommel, Courtrai, Beveren en 26-27).
+Brier : 0,6065 → 0,6041 (24-25), 0,6287 → 0,6272 (25-26), 0,5627 → 0,5578 (26-27) (`belgique/promus.mjs`).
+Non retenu : part d'Elo 0,4 / 0,55 / 0,7 (gain ≤ 0,001). Turquie, Écosse : promus pas meilleurs sur toutes les saisons.
+Belgique hors suivi M0/M7C : évaluation intacte.

@@ -1,5 +1,64 @@
 # Duel Prono (ex-« Prono Arena ») — note de passation (à lire en début de nouvelle conversation)
 
+> **Mise à jour du 10/12/2026.** Kay quitte le mode projet pour une conversation Claude normale. Cette note suffit pour tout reprendre : lire d'abord la partie « À LIRE EN PREMIER » ci-dessous (état actuel). Le reste du fichier est l'historique détaillé (du 10/11 au 7/12), à consulter seulement si besoin.
+
+## À LIRE EN PREMIER — état au 10/12/2026
+
+### Qui est Kay et comment lui répondre (règles permanentes)
+- **C'est Kay qui décide.** Kay est chef de projet. Un « auditeur indépendant » (ChatGPT) relit seulement les travaux (moteur, évaluations) ; il ne valide pas les choix d'affichage. Ne jamais écrire « il faut l'accord de l'auditeur » pour un simple changement d'affichage.
+- Francophone, novice en informatique : **réponses courtes et directes**, pas de jargon, guider pas à pas, une étape à la fois, attendre sa validation avant la suivante.
+- Règle « tout ou rien » : jamais de fonctionnalité à moitié faite.
+- **Toujours prouver** : tests, captures d'écran, /status. Kay ne fait plus confiance aux réponses sans preuve.
+- Kay **déteste les explications « c'est le hasard »** : vérifier dans le code avant d'expliquer un comportement du moteur.
+- **Kay est daltonien** (vert et rouge indiscernables) : ne jamais distinguer une information seulement par le vert ou le rouge ; toujours un repère sans couleur (lettre, icône). Sur le site : bleu = victoire, orange = défaite, gris = nul, avec les lettres V / N / D.
+- **Accord de Kay avant chaque mise en ligne** (fusion sur main = publication automatique par Cloudflare). Sur son ordinateur, pour voir la nouvelle version : Ctrl + Maj + R.
+- **Interdits** : jamais le nom de l'éditeur dans le site ni dans le dépôt ; jamais les mots « pari » ou « bookmaker » dans ce que voit le visiteur (exception voulue par Kay : le mot « bookmakers » du Verdict) ; jamais de données Bzzoiro brutes dans le dépôt public ; jamais de clé API dans le dépôt ni dans la conversation.
+- **Règle des petits gains (Kay)** : un gain, même 0,001 de Brier, est pris s'il va dans le même sens sur chaque saison testée et n'abîme rien ailleurs. Ne pas écarter un petit gain sans regarder apport, coût, interactions, robustesse.
+
+### Choix déjà tranchés par Kay : ne plus les proposer
+- Garder « Remboursé si nul » (onglet Scénarios) et le mot « bookmakers » dans le Verdict.
+- Garder le « Bilan du moteur 30 jours » du Verdict même quand il y a peu de matchs (refus de le masquer, 25/11).
+- Pronostics sous 50 % : bien calibrés (49 % gagnés pour 43 % annoncé) → rien changé à l'affichage (29/11). Pistes « Match ouvert » / double chance en réserve seulement.
+- Graphique Forme : Kay préfère les cases logo + score.
+- DNS mail Amen : réglé, ne plus le demander.
+- API-Football : retiré du projet. Maroc : absent de nos sources. MLS : à revoir fin février 2027.
+
+### Ce qui est en ligne (site duelprono.com, moteur api.duelprono.com)
+- **Moteur M7C** depuis le 25/11/2026 (main 97163b6) : M7 (promus hors Championship/Ligue 2 + Elo 25 % + corners 30 % hors Portugal) avec la **liaison stricte** des corners et des xG (`LIAISON_STRICTE = true` dans `src/corners.js` ; retour arrière = `false`, procédure `test/lab/liaison/RUPTURE-M7C.md`). Réglages de la mémoire : saison en cours + précédente, 80 matchs max par équipe, 8 derniers ×1,5, domicile/extérieur 30 %. `_modelRev` = 15.
+- **Accueil compact** (PR 7, 5/12) : une ligne par match réservé, une seule invitation à s'inscrire, nom court des équipes dans les cases (téléphone : 47 → 13 écrans).
+- **« Favori ou nul »** sur les duels serrés (PR 8, 7/12) + correction des doubles chances du Verdict (79 % au lieu de 65 % affiché à tort). Règle Verdict à partir du 7/12 09:00 UTC (`FAV_OU_NUL_DEPUIS`, `src/build.js`).
+- **2. Bundesliga** (id 79, `espn:ger.2`) et **LaLiga 2** (id 141, `espn:esp.2`) en ligne le 7/12 (PR 9, cache `dp46`), vrais logos confirmés le 8/12.
+- **PR 10** (9/12) : après un refus d'ESPN pendant le chargement d'une saison, nouvel essai au bout de 30 min.
+- Absents (Bzzoiro, hors Ligue 2) et compo probable Ligue 2 affichés dans l'onglet Compos ; Arabie saoudite et Serie B publiées le 19/11.
+
+### Cloudflare
+- **Workers Paid (5 $/mois) payé par Kay le 5/12.** Alerte de facturation à 10 $ conseillée (pas confirmée par Kay).
+- Robot : 4 sources par passage, **34 appels ESPN par passage** (`ESPN_BUDGET`, `src/sources.js`). ESPN a refusé (erreur 403) le 8/12 vers 03:20 UTC et le 9/12 vers 10:10 UTC. Kay a choisi de **garder le rythme à 34 et de surveiller jusqu'au lundi 14/12 à 9 h** (heure de Paris). Ce jour-là : lire /status → rubrique `espn` ; si les refus continuent, revenir à 30 (attention : avec 30 appels et 4 sources, le test « face-à-face 7 jours » de `test.mjs` tombe à 15/17 en simulation, à ajuster).
+- Base D1 `prono-arena` lisible via le connecteur Cloudflare (si disponible) ; astuce : /status est mis en cache, ajouter `?n=<nombre>` à l'adresse.
+
+### Évaluation du moteur (ne rien toucher pendant l'évaluation)
+- **Aucune modification du moteur ni des paramètres** pendant l'évaluation prospective (enregistrements horodatés avant chaque match, journal en D1 `suivi` à chaîne d'empreintes, sceaux GitHub toutes les 30 min sur la branche `suivi-empreintes`).
+- Suivi **M0/M7 clos** : 81 matchs, M7 −0,0056 de Brier (non concluant). Suivi **M0/M7C** (départ 25/11 19:50:02 UTC) au 6/12 : 172 matchs, −0,0065 (IC 95 % −0,0164 ; +0,0040, non concluant). **M7X** (xG, non affiché, 5 grands championnats) contre M7C : 105 matchs, −0,0017.
+- Bilan 2 livré en retard le 7/12 : dossier partagé du projet → `suivi-m0-m7/bilan-2/BILAN-SUIVI-2026-12-07.md` (le bilan du 30/11 avait été manqué). Script `test/lab/bilan-suivi.mjs` ; la version avec l'option `REGLAGES=<empreinte>` (M0/M7 = 2ef4a815…, M0/M7C = b1c31e33…, M7X = 93726f9a…) n'est pas encore sur main. Scores contrôlés avec l'historique PronostiK (`data/history.json` du dépôt public pronostik/pronostik).
+- **Prochain bilan hebdomadaire : non programmé** (proposé à Kay le 7/12, pas de réponse). À reproposer.
+- **DÉCISION DE KAY (7/12)** : on **attend janvier 2027** (bilan de direction) pour lancer M7X sur le site et les **variantes cachées PREC_50_8, SAISON_L1L2, T20** (tirs cadrés : 50 % buts / 30 % corners / 20 % tirs cadrés, −0,0005 hors ligne, 3 saisons sur 3, Kay a dit oui). M7C continue seul. Ne pas relancer avant.
+- Anomalies connues : Bundesliga quasi sans corners cette saison (pas de correctif) ; Portugal sans corners, présenté à part.
+
+### Idées en attente (proposées, pas décidées)
+- Analyse du site du 5/12 (dossier partagé → `analyse-05-12/ANALYSE-SITE-05-12.md`) : points 1 et 5 faits (PR 7) ; restent : Arène presque vide, site invisible sur Google (pas de sitemap, routes `#/`), 2 matchs offerts parfois dans le même championnat ou déjà joués, colonne des championnats trop large sur téléphone, noms d'équipes non harmonisés.
+- Offre Bzzoiro Odds Pro (cotes) : intéresse Kay, à regarder. Kay veut aussi envoyer des cotes pour comparer.
+- Absents dans le moteur : vers mars 2027. Tirs cadrés : en pause (voir T20 ci-dessus).
+- Bloc 3 (abonnement 5 €/mois) : attend que l'éditeur devienne professionnel.
+
+### Où trouver les preuves et rapports
+- Dossier `test/lab/` du dépôt (rapports, scripts d'audit) et `test/lab/liaison/` (correctif de liaison).
+- Dossier partagé du mode projet (captures, bilans, contrôles) : il ne sera plus accessible depuis une conversation normale ; les fichiers importants (bilan 2, analyse du 5/12, qualité par championnat, tirs cadrés) sont résumés ci-dessus.
+- Tests : `npm test` (369 tests au 7/12) ; parcours Chrome `PLAYWRIGHT_PATH=/opt/node-tools/node_modules/playwright node test/preview.mjs <dossier>`.
+
+---
+
+# Historique détaillé (10/11 → 7/12/2026)
+
 ## Utilisateur
 - Francophone, novice en informatique : réponses courtes et claires, pas de jargon, guider pas à pas.
 - Règle « tout ou rien » : jamais de fonctionnalité à moitié faite.
@@ -323,7 +382,7 @@ Objectif conservé : abonnement à **5 €/mois**. Aucun paiement, aucun abonnem
 - /status → championnatsUtilises contient "elo-commun" ; `sansElo` liste les clubs sans Elo (calcul d'avant conservé pour eux).
 - Rafraîchir le seed : scripts dans test/lab/cdc-elo/, résultats dans test/lab/RESULTATS-CDC-ELO.md.
 
-## 07/12/2026 — 2. Bundesliga et LaLiga 2 ajoutées (après le passage à Workers Paid le 5/12) — PAS ENCORE EN LIGNE
+## 07/12/2026 — 2. Bundesliga et LaLiga 2 ajoutées (après le passage à Workers Paid le 5/12) — EN LIGNE le 7/12 (PR 9)
 - 2. Bundesliga : identifiant site 79, `src: "espn:ger.2"`, logo ESPN 97. LaLiga 2 : identifiant 141, `src: "espn:esp.2"`, logo ESPN 107. Vérifiés chez ESPN le 07/12 : saisons 2025-26 et 2026-27, matchs à venir, logos des clubs.
 - Moteur tel quel : pas de promus, pas de corners, hors suivi M0/M7C (empreinte b1c31e33… inchangée). Pas d'absents (Bzzoiro non vérifié pour ces deux ligues).
 - Robot (offre payante : 10 000 appels sortants par exécution) : 4 sources par passage au lieu de 3 (`MAX_PER_RUN`, robot.js), 34 appels ESPN par passage au lieu de 30 (`ESPN_BUDGET`, sources.js). Mesure : test/lab/charge/RESULTAT-CHARGE.md (pire attente 8,3 h → 6,8 h). Si ESPN refuse de nouveau (/status → espn), remettre 30.

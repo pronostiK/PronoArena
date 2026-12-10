@@ -12,6 +12,10 @@ const miss = NAMES.filter((n) => !seedKeyFor(n));
 check("les 20 équipes du 24-25/11 retrouvent leur Elo", miss.length === 0, miss.join(", "));
 const wrong = [["Real Madrid CF", "real madrid"], ["Real Betis Balompié", "real betis"], ["PAE AEK", "aek athens"], ["Racing Club de Lens", "lens"], ["Manchester City FC", "manchester city"]].filter(([n, k]) => seedKeyFor(n) !== k);
 check("pas de confusion entre clubs au nom proche", wrong.length === 0, wrong.map((w) => w.join("→")).join(", "));
+// 10/12/2026 : ces 3 clubs étaient sans Elo en ligne (/status → sansElo)
+const ALL36 = ["FC Bayern München", "Sporting Clube de Portugal", "SK Slavia Praha", "Club Brugge KV", "Liverpool FC", "FC Internazionale Milano", "Club Atlético de Madrid", "Paris Saint-Germain FC", "AS Roma", "Lille OSC", "VfB Stuttgart", "Villarreal CF", "Viking FK", "FK Shakhtar Donetsk", "Fenerbahçe SK", "Manchester United FC"];
+const miss36 = ALL36.filter((n) => !seedKeyFor(n));
+check("Bayern, Sporting, Slavia et les autres clubs de la C1 2026-27 retrouvent leur Elo", miss36.length === 0, miss36.join(", "));
 check("nom inconnu : pas d'Elo (jamais inventé)", seedKeyFor("Club Imaginaire United") === null);
 
 // Mise à jour : un match après la date du seed change les Elo, un match avant ne change rien

@@ -1623,6 +1623,62 @@
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkVersion(); });
     window.addEventListener("hashchange", checkVersion);
   }
+  // ---------- Chat IA (11/12/2026) : réservé aux inscrits, 10 questions par jour ----------
+  // Le chat connaît le duel ouvert à l'écran (sinon les matchs des 7 prochains jours). Conversation gardée en mémoire tant que la page est ouverte.
+  {
+    const fab = document.createElement("button");
+    fab.type = "button"; fab.className = "chat-fab"; fab.setAttribute("aria-label", "Ouvrir le chat IA");
+    fab.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>Chat IA`;
+    const box = document.createElement("section");
+    box.className = "chat-box"; box.hidden = true; box.setAttribute("aria-label", "Chat IA");
+    document.body.append(fab, box);
+    const hist = []; let restantes = null, busy = false;
+    const here = () => { const p = location.hash.replace(/^#\/?/, "").split("/"); return p[0] === "duel" && p[1] && p[2] ? { leagueId: Number(p[1]), matchId: decodeURIComponent(p[2]) } : {}; };
+    const left = () => (restantes == null ? "" : restantes === 1 ? "1 question restante aujourd'hui" : `${restantes} questions restantes aujourd'hui`);
+    function bubble(cls, txt) {
+      const list = box.querySelector(".chat-list"); if (!list) return;
+      const d = document.createElement("div"); d.className = "chat-msg " + cls;
+      if (cls === "ia") d.innerHTML = esc(txt).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>"); else d.textContent = txt;
+      list.append(d); list.scrollTop = list.scrollHeight; return d;
+    }
+    function paint() {
+      if (!session.token) {
+        hist.length = 0; restantes = null; // déconnecté : la conversation ne reste pas à l'écran
+        box.innerHTML = `<div class="chat-head"><b>Chat IA</b><button type="button" class="chat-close" aria-label="Fermer le chat">×</button></div>
+          <div class="chat-lock"><p>Le chat IA est réservé aux inscrits. Pose tes questions sur les matchs et les probabilités du site.</p><a href="#/compte">Inscris-toi gratuitement</a></div>`;
+      } else {
+        box.innerHTML = `<div class="chat-head"><b>Chat IA</b><small id="chat-left">${esc(left())}</small><button type="button" class="chat-close" aria-label="Fermer le chat">×</button></div>
+          <div class="chat-list"><p class="chat-hint">Pose ta question sur un match, une équipe ou les probabilités. Sur la page d'un duel, le chat connaît ce match.</p></div>
+          <form class="chat-form"><textarea rows="1" maxlength="600" placeholder="Ta question…" aria-label="Ta question"></textarea><button type="submit">Envoyer</button></form>`;
+        for (const m of hist) bubble(m.role === "user" ? "moi" : "ia", m.content);
+        const f = box.querySelector(".chat-form"), ta = f.querySelector("textarea");
+        ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } });
+        f.onsubmit = async (e) => {
+          e.preventDefault();
+          const q = ta.value.trim(); if (!q || busy) return;
+          busy = true; f.querySelector("button").disabled = true; ta.value = "";
+          bubble("moi", q); const wait = bubble("ia", "…");
+          try {
+            const d = await call("/chat", { question: q, historique: hist.slice(-8), langue: I18N.lang, ...here() });
+            hist.push({ role: "user", content: q }, { role: "assistant", content: d.reponse });
+            wait.innerHTML = esc(d.reponse).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+            restantes = d.restantes; const l = box.querySelector("#chat-left"); if (l) l.textContent = left();
+          } catch (err) {
+            wait.remove(); bubble("err", err.message);
+            if (err.status === 401) { setSession(null); paint(); }
+          }
+          busy = false; const b = f.querySelector("button"); if (b) b.disabled = false; ta.focus();
+        };
+      }
+      box.querySelector(".chat-close").onclick = () => { box.hidden = true; fab.hidden = false; };
+      box.querySelectorAll(".chat-lock a").forEach((a) => (a.onclick = () => { box.hidden = true; fab.hidden = false; }));
+    }
+    fab.onclick = async () => {
+      paint(); box.hidden = false; fab.hidden = true;
+      const ta = box.querySelector("textarea"); if (ta) ta.focus();
+      if (session.token && restantes == null) { try { const d = await call("/chat/quota"); restantes = d.restantes; const l = box.querySelector("#chat-left"); if (l) l.textContent = left(); } catch { /* compteur affiché après la 1re question */ } }
+    };
+  }
   paintAccount();
   route();
 })();

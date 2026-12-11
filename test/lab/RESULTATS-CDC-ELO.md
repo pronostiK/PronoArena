@@ -40,3 +40,19 @@ Arsenal – Real Madrid (9/12) : 47 % Arsenal en ligne, 49 % après correctif ; 
 Nouveau seed (65 clubs, au 09/12/2026) : Barcelone 1818, Real 1809, PSG 1804, Arsenal 1758, Bayern 1687, City 1668… Bodø 1486, Viking 1457.
 Rafraîchir : dans `cdc-elo/`, lien `src` → `../../../src`, CSV football-data.co.uk dans `data/`, puis `node fetch_cl.mjs && node mkseed.mjs`
 (contrôles intégrés : rien n'est écrit si un club de la C1 en cours n'a pas de note). Le robot recalcule la C1 dès que `asOf` du seed change (`index._cupEloAsOf`).
+
+## Europa League et Conference League (11/12/2026, accord de Kay)
+Avant : aucun Elo (modèle de buts seul). Seed séparé « euro » (`EURO=1 node mkseed.mjs`) : Elo commun nourri par la C1, l'Europa League,
+la Conference League et 5 championnats de plus (Danemark, Suisse, Pologne, Roumanie, Suède, coef 0,62-0,70), décalage S = 900.
+Mêmes réglages que la C1 (60 % d'Elo, loi s 0,4 / c1 −0,6 / c2 0,1). Évaluation : `COMP=el|uecl EURO=1 node evalcup.mjs` (dossier w_euro du 11/12).
+
+| Brier (justes) | 24-25 | 25-26 | 26-27 |
+|---|---|---|---|
+| Europa League avant | 0,5976 (56 %) | 0,5909 (52 %) | 0,5888 (57 %) |
+| Europa League après | 0,5828 (56 %) | 0,5623 (58 %) | 0,5586 (57 %) |
+| Conference League avant | 0,5846 (54 %) | 0,6150 (51 %) | 0,5939 (51 %) |
+| Conference League après | 0,5676 (57 %) | 0,5871 (53 %) | 0,5391 (54 %) |
+
+La C1 garde son propre seed : avec le seed euro elle aurait été moins bonne en 24-25 (0,5116 contre 0,5087).
+ESPN : les coupes jouées le jeudi n'étaient pas relevées par `fetch_cl.mjs` (mardi et mercredi seulement) ; jeudi ajouté.
+Seed euro au 10/12/2026 : 174 clubs (Barcelone 1816, Real 1803, PSG 1799, Arsenal 1766… Aston Villa 1637, Betis 1595, Roma 1600).

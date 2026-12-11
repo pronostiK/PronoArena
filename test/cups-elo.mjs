@@ -16,6 +16,11 @@ check("pas de confusion entre clubs au nom proche", wrong.length === 0, wrong.ma
 const ALL36 = ["FC Bayern München", "Sporting Clube de Portugal", "SK Slavia Praha", "Club Brugge KV", "Liverpool FC", "FC Internazionale Milano", "Club Atlético de Madrid", "Paris Saint-Germain FC", "AS Roma", "Lille OSC", "VfB Stuttgart", "Villarreal CF", "Viking FK", "FK Shakhtar Donetsk", "Fenerbahçe SK", "Manchester United FC"];
 const miss36 = ALL36.filter((n) => !seedKeyFor(n));
 check("Bayern, Sporting, Slavia et les autres clubs de la C1 2026-27 retrouvent leur Elo", miss36.length === 0, miss36.join(", "));
+// 11/12/2026 : Europa League et Conference League ont leur propre seed (C1 + C3 + C4)
+{ const { seedFor } = await import("../src/elo-cup.js"); const E = seedFor("euro");
+  const noms = ["Aston Villa", "Real Betis", "Lyon", "AS Roma", "Fenerbahce", "Crystal Palace", "Fiorentina", "Shakhtar Donetsk", "Legia Warsaw", "Rayo Vallecano"];
+  const miss = noms.filter((n) => !seedKeyFor(n, E)); check("C3/C4 : clubs retrouvés dans le seed euro", miss.length === 0, miss.join(", "));
+  check("seed euro : C1 inchangée (seed séparé)", seedFor("x") !== E); }
 check("nom inconnu : pas d'Elo (jamais inventé)", seedKeyFor("Club Imaginaire United") === null);
 
 // Mise à jour : un match après la date du seed change les Elo, un match avant ne change rien

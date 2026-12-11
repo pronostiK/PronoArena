@@ -5,7 +5,7 @@ const P = { K: 20, Kcl: 32, home: 60, carry: 0.8, start: 1500 };
 // P.S (10/12/2026) : décalage par championnat. Un club démarre à start + S × ln(coef de son championnat) (Premier League = 1),
 // au lieu de 1500 pour tous : sans lui, un club qui domine un petit championnat (Viking, Bodø, Porto) passait devant Bayern ou City.
 // Club sans championnat dans nos données (Slavia, Shakhtar, Sabah…) : coef P.unk. S = 0 : calcul d'avant (seed du 04/11/2026).
-export const LG_COEF = { eng: 1, esp: .96, ita: .94, ger: .94, fra: .88, por: .84, ned: .82, bel: .78, tur: .76, sco: .72, nor: .7, aut: .72, gre: .7 };
+export const LG_COEF = { eng: 1, esp: .96, ita: .94, ger: .94, fra: .88, por: .84, ned: .82, bel: .78, tur: .76, sco: .72, nor: .7, aut: .72, gre: .7, dnk: .7, swz: .7, pol: .66, rou: .62, swe: .64 };
 export function eloSnapshots(P) {
   const S = P.S || 0, off = (lg) => S * Math.log(LG_COEF[lg] ?? P.unk ?? 1);
   const lgFirst = {}; for (const m of DOM) for (const id of [m.homeId, m.awayId]) if (!(id in lgFirst)) lgFirst[id] = m.lg;

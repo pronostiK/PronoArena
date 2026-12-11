@@ -19,6 +19,7 @@ import { logSuivi, logSuiviX, logSuiviV, SUIVI_LEAGUES } from "./suivi.js";
 import { refreshXgHist, xgHistStatus } from "./xghist.js";
 import { LEAGUES, BACKUP_AFTER_MS } from "./config.js";
 import { CUP_ELO_SEED } from "./elo-cup-seed.js";
+import { CUP_ELO_SEED_EURO } from "./elo-cup-seed-euro.js";
 
 const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 let MAX_PER_RUN = 4; // 3 jusqu'au 07/12/2026 (offre gratuite : 50 appels sortants par exécution) ; 4 avec Workers Paid, pour la 2. Bundesliga et LaLiga 2 (test/lab/charge/RESULTAT-CHARGE.md)
@@ -251,7 +252,7 @@ export async function runRobot(env, now = Date.now()) {
   // 10/12/2026 : promus activés pour la Belgique (144) = un recalcul unique
   if (index._promusBel !== 1) { index._promusBel = 1; toRebuild.add(144); }
   if (index._promusBra !== 1) { index._promusBra = 1; toRebuild.add(71); } // 11/12/2026 : promus activés pour le Brésil
-  const cupEloRev = `${CUP_ELO_SEED.asOf}:noms1`; // « noms1 » : correspondances de noms du 10/12/2026 (Bayern, Sporting, Slavia)
+  const cupEloRev = `${CUP_ELO_SEED.asOf}:${CUP_ELO_SEED_EURO.asOf}:noms1`; // « noms1 » : correspondances de noms du 10/12/2026 (Bayern, Sporting, Slavia)
   if (index._cupEloAsOf !== cupEloRev) { index._cupEloAsOf = cupEloRev; for (const [id, lg] of Object.entries(LEAGUES)) if (lg.cupElo && lg.robot !== false) toRebuild.add(Number(id)); }
   if (index._natRev !== 2) { index._natRev = 2; for (const [id, lg] of Object.entries(LEAGUES)) if (lg.national && lg.robot !== false) toRebuild.add(Number(id)); }
   // Sélections : notes Elo rafraîchies une fois par semaine (tous les matchs internationaux)

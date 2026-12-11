@@ -1,9 +1,10 @@
-name: Elo commun Ligue des champions (rafraîchissement hebdomadaire)
+name: Elo commun des coupes d'Europe (rafraîchissement hebdomadaire)
 
 # Chaque lundi : recalcule l'Elo commun des clubs (championnats + Ligue des champions, décalage par championnat)
 # à partir des résultats publics (football-data.co.uk pour les championnats, ESPN pour la C1), puis remplace
 # src/elo-cup-seed.js. La publication sur main déclenche la mise en ligne Cloudflare ; le robot recalcule alors
 # la C1 une fois (index._cupEloAsOf). Si un contrôle ou un test échoue, rien n'est publié.
+# 11/12/2026 : aussi le seed « euro » (Europa League, Conference League).
 # Exception à la règle « accord de Kay avant chaque mise en ligne », accordée par Kay le 10/12/2026 pour ce robot seulement.
 
 on:
@@ -17,7 +18,7 @@ permissions:
 jobs:
   seed:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,13 +35,20 @@ jobs:
               curl -sfL -m 60 -o data/${c}_$s.csv https://www.football-data.co.uk/mmz4281/$s/$c.csv || rm -f data/${c}_$s.csv
             done
           done
-          for c in AUT NOR; do curl -sfL -m 60 -o data/new_$c.csv https://www.football-data.co.uk/new/$c.csv; done
+          for c in AUT NOR DNK SWZ POL ROU SWE; do curl -sfL -m 60 -o data/new_$c.csv https://www.football-data.co.uk/new/$c.csv; done
 
-      - name: Résultats de la Ligue des champions (ESPN)
-        run: cd test/lab/cdc-elo && node fetch_cl.mjs
+      - name: Résultats des coupes d'Europe (ESPN)
+        run: |
+          cd test/lab/cdc-elo
+          node fetch_cl.mjs
+          SLUG=uefa.europa FILE=data/el.json node fetch_cl.mjs
+          SLUG=uefa.europa.conf FILE=data/uecl.json node fetch_cl.mjs
 
       - name: Calcul et contrôles
-        run: cd test/lab/cdc-elo && node mkseed.mjs ../../../src/elo-cup-seed.js
+        run: |
+          cd test/lab/cdc-elo
+          node mkseed.mjs ../../../src/elo-cup-seed.js
+          EURO=1 node mkseed.mjs ../../../src/elo-cup-seed-euro.js
 
       - name: Tests
         run: npm test
@@ -49,7 +57,7 @@ jobs:
         run: |
           git config user.name "elo-c1-robot"
           git config user.email "actions@users.noreply.github.com"
-          git add src/elo-cup-seed.js test/lab/cdc-elo/data/cl.json
+          git add src/elo-cup-seed.js src/elo-cup-seed-euro.js test/lab/cdc-elo/data/cl.json test/lab/cdc-elo/data/el.json test/lab/cdc-elo/data/uecl.json
           if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
           git commit -m "Elo commun C1 : rafraîchissement hebdomadaire ($(date -u +%Y-%m-%d))"
           git push

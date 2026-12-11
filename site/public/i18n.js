@@ -85,6 +85,16 @@
 
   // ---------- Textes fixes ----------
   const D = {
+    // Chat IA (11/12/2026)
+    "Chat IA": "AI chat", "Ouvrir le chat IA": "Open the AI chat", "Fermer le chat": "Close the chat", "Envoyer": "Send", "Ta question…": "Your question…", "Ta question": "Your question",
+    "Le chat IA est réservé aux inscrits. Pose tes questions sur les matchs et les probabilités du site.": "The AI chat is for registered members. Ask your questions about the matches and the site's probabilities.",
+    "Pose ta question sur un match, une équipe ou les probabilités. Sur la page d'un duel, le chat connaît ce match.": "Ask about a match, a team or the probabilities. On a duel's page, the chat knows that match.",
+    "1 question restante aujourd'hui": "1 question left today",
+    "Le chat IA est réservé aux inscrits : inscris-toi gratuitement.": "The AI chat is for registered members: sign up for free.",
+    "Le chat IA n'est pas encore ouvert.": "The AI chat is not open yet.", "Le chat IA n'est pas encore activé.": "The AI chat is not active yet.",
+    "Pose ta question.": "Ask your question.", "Le chat est très demandé aujourd'hui. Reviens demain !": "The chat is very busy today. Come back tomorrow!",
+    "Le chat IA est en pause (crédit épuisé).": "The AI chat is paused (credit used up).", "Le chat IA est momentanément indisponible.": "The AI chat is temporarily unavailable.",
+    "Tu as posé tes 10 questions du jour. Reviens demain !": "You've asked your 10 questions for today. Come back tomorrow!",
     // Navigation, pied de page
     "Connexion": "Log in", "Arène": "Arena", "À propos": "About", "Conditions d'utilisation": "Terms of use", "Confidentialité": "Privacy", "Mentions légales": "Legal notice", "Installer l'application": "Install the app",
     "Probabilités calculées par un modèle statistique, sans garantie de résultat. Duel Prono est un jeu gratuit, sans mise ni gain d'argent. Réservé aux 18 ans et plus.": "Probabilities calculated by a statistical model, with no guarantee of results. Duel Prono is a free game, with no stakes and no cash prizes. For ages 18 and over.",
@@ -226,6 +236,7 @@
   const REL = { "élevée": "High", "moyenne": "Medium", "faible": "Low", "—": "—" };
   const AFTER = "Every forecast is frozen before kick-off: nothing is changed afterwards.";
   const R = [
+    [/^(\d+) questions restantes aujourd'hui$/, (m) => `${m[1]} questions left today`],
     [/^Score à (\d{1,2}:\d{2})$/, (m) => `Score at ${m[1]}`],
     [/^retour prévu le (.+)$/, (m) => `expected back ${m[1]}`],
     [/^(\d+) absents?$/, (m) => `${m[1]} absent${m[1] === "1" ? "ee" : "ees"}`],
@@ -294,7 +305,7 @@
 
   // ---------- Traduction de la page au fil de l'affichage ----------
   // Noms d'équipes et pseudos : jamais traduits, même s'ils ressemblent à un mot du site
-  const KEEP = ".team b, .row-tm b, .pick .tm, .rk-name b, .pod b, .account-name, .me-hero h1, #club-now b, .club small, .pl-name, .form-head b, .xi-h b, .mp-teams, .kp-list, .kp-fws, input, textarea";
+  const KEEP = ".team b, .row-tm b, .pick .tm, .rk-name b, .pod b, .account-name, .me-hero h1, #club-now b, .club small, .pl-name, .form-head b, .xi-h b, .mp-teams, .kp-list, .kp-fws, .chat-msg, input, textarea";
   const ATTRS = ["aria-label", "title", "alt", "placeholder"];
   function text(n) {
     const p = n.parentElement;

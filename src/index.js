@@ -16,6 +16,7 @@
 //   POST /picks         enregistrer mon pronostic (refusé après le coup d'envoi)
 //   POST /picks/cancel  annuler mon pronostic (refusé après le coup d'envoi)
 //   GET  /arena[?semaine=precedente]                classement hebdomadaire
+//   POST /chat · GET /chat/quota                     chat IA (inscrits, 10 questions par jour ; src/chat.js)
 // ============================================================
 import { controleLiaison } from "./liaison-controle.js";
 import { LEAGUES, currentSeason, VERSION } from "./config.js";
@@ -29,6 +30,7 @@ import { XGB_KEY } from "./xgbz.js";
 import { buildLive } from "./live.js";
 import { H2HS_KEY, attachH2HStats } from "./h2hstats.js";
 import { suiviHead, suiviExport, suiviHeadX, suiviExportX, suiviHeadV, suiviExportV } from "./suivi.js";
+import { handleChat, chatQuota } from "./chat.js";
 import { readBody, signup, login, logout, deleteAccount, saveProfile, changeEmail, changePassword, forgotPassword, resetPassword, resetAvailable, auth, me, savePick, cancelPick, leaderboard, arenaStatus } from "./arena.js";
 
 const CORS = {
@@ -210,6 +212,9 @@ export default {
       if (path === "/account/email" && post) return json(await changeEmail(env, await auth(env, request), await readBody(request)), 200, PRIVATE);
       if (path === "/account/password" && post) return json(await changePassword(env, await auth(env, request), await readBody(request)), 200, PRIVATE);
       if (path === "/me") return json(await me(env, await auth(env, request)), 200, PRIVATE);
+      // Chat IA (11/12/2026) : réservé aux inscrits, 10 questions par jour
+      if (path === "/chat" && post) return json(await handleChat(env, request), 200, PRIVATE);
+      if (path === "/chat/quota") return json({ success: true, ...(await chatQuota(env, await auth(env, request))) }, 200, PRIVATE);
       if (path === "/picks" && post) return json(await savePick(env, await auth(env, request), await readBody(request)), 200, PRIVATE);
       if (path === "/picks/cancel" && post) return json(await cancelPick(env, await auth(env, request), await readBody(request)), 200, PRIVATE);
       if (path === "/arena") {

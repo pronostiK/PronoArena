@@ -525,6 +525,30 @@ console.log("\n— Arène —");
   const s1 = await call("/account/signup", { body: { pseudo: "Zizou", email: "Zizou@Exemple.fr", motDePasse: "motdepasse1" } });
   check("Inscription : compte créé et connecté", s1.status === 200 && s1.token?.length === 64 && s1.pseudo === "Zizou");
   const stored = d1.raw.prepare("SELECT * FROM joueurs").all()[0];
+  // Chat IA (11/12/2026) : réservé aux inscrits, 10 questions par jour, clé absente = message clair
+  {
+    const { handleChat, CHAT_PER_DAY } = await import("../src/chat.js");
+    const req = (body, token) => new Request("https://w/chat", { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {}, body: JSON.stringify(body) });
+    let sent = null;
+    let calls400 = 0;
+    const fake = async (url, init) => { sent = JSON.parse(init.body); if (sent.tools && calls400 < 1) { calls400++; return new Response("{}", { status: 400 }); } return new Response(JSON.stringify({ content: [{ type: "text", text: "Réponse de test." }], stop_reason: "end_turn" }), { status: 200 }); };
+    const tryChat = async (env, body, token, now = t) => { try { return await handleChat(env, req(body, token), now, fake); } catch (e) { return { status: e.status, error: e.message }; } };
+    check("Chat IA : refusé sans compte", (await tryChat({ ...A, ANTHROPIC_API_KEY: "k" }, { question: "Salut" })).status === 401);
+    check("Chat IA : clé absente = « pas encore activé »", (await tryChat(A, { question: "Salut" }, s1.token)).status === 503);
+    const C = { ...A, ANTHROPIC_API_KEY: "k" };
+    const r1 = await tryChat(C, { question: "Qui est favori ?", historique: [{ role: "user", content: "x" }, { role: "assistant", content: "y" }, { role: "user", content: "sans réponse" }] }, s1.token);
+    check("Chat IA : réponse et compteur (9 restantes)", r1.success && r1.reponse === "Réponse de test." && r1.restantes === CHAT_PER_DAY - 1, JSON.stringify(r1));
+    check("Chat IA : messages alternés, question sans réponse retirée", sent && sent.messages.length === 3 && sent.messages.map((m) => m.role).join() === "user,assistant,user" && sent.messages[2].content === "Qui est favori ?");
+    check("Chat IA : recherche web refusée → nouvelle demande sans elle", calls400 === 1 && !sent.tools);
+    check("Chat IA : les probabilités du site sont dans le contexte", /Matchs à venir sur Duel Prono|Aucun match à venir/.test(sent.system) && /Aucun conseil de mise/.test(sent.system) && sent.model === "claude-haiku-5-5");
+    const L61 = await call("/league-predictions?leagueId=61", { token: s1.token }), m61 = L61.predictions?.[0];
+    const rm = m61 ? await tryChat(C, { question: "Et ce match ?", leagueId: 61, matchId: m61.matchId }, s1.token) : null;
+    check("Chat IA : sur la page d'un duel, le match ouvert est dans le contexte (probabilités du site)", rm?.success && sent.system.includes("Match ouvert par le joueur") && sent.system.includes(m61.teams.domicile.name), sent?.system?.slice(-400));
+    for (let i = 2; i < CHAT_PER_DAY; i++) await tryChat(C, { question: "Encore " + i }, s1.token);
+    const over = await tryChat(C, { question: "Une de trop" }, s1.token);
+    check("Chat IA : 11e question du jour refusée", over.status === 429 && /10 questions du jour/.test(over.error), JSON.stringify(over));
+    check("Chat IA : compteur remis à zéro le lendemain", (await tryChat(C, { question: "Demain" }, s1.token, t + 86400000)).success === true);
+  }
   check("Mot de passe jamais stocké en clair", stored.mdp.startsWith("pbkdf2$100000$") && !stored.mdp.includes("motdepasse1") && stored.email === "zizou@exemple.fr");
   check("Jeton de connexion jamais stocké en clair", !d1.raw.prepare("SELECT jeton FROM sessions").all().some((x) => x.jeton === s1.token));
   check("Pseudo déjà pris refusé (même en majuscules)", (await call("/account/signup", { body: { pseudo: "ZIZOU", email: "a@b.fr", motDePasse: "motdepasse1" } })).status === 409);

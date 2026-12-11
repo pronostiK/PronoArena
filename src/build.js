@@ -13,7 +13,7 @@ import { linkStrict, buildTable } from "./liaison.js";
 import { EQUIPES } from "./liaison-table.js";
 import { keyPoints } from "./keypoints.js";
 import { COMPOS_KEY } from "./compos.js";
-import { cupEloFor, seedFor } from "./elo-cup.js";
+import { cupEloFor, seedFor, eloKey } from "./elo-cup.js";
 import { flagTeams, flagUrl } from "./flags.js";
 import { usesClubLogos, logoKey, applyClubLogos, clubLogo, dropBareLogos } from "./clublogos.js";
 
@@ -89,14 +89,23 @@ export function chooseSource(lg, season, index, now) {
   return { src: lg.src, secours: false };
 }
 
+// Même club sous deux noms de sources différentes (« FC St. Pauli 1910 » / « St. Pauli ») : tous les mots du plus court dans l'autre
+function sameClub(name, names) {
+  const k = eloKey(name); if (!k) return false; const tk = new Set(k.split(" "));
+  return names.some((n) => { const ts = new Set(eloKey(n).split(" ").filter(Boolean)); if (!ts.size) return false; const [a, b] = ts.size <= tk.size ? [ts, tk] : [tk, ts]; return [...a].every((w) => b.has(w)); });
+}
+
 // Promus : équipes de la saison en cours absentes de la saison précédente (1res divisions testées seulement)
-export function promotedTeams(lg, prev, cur) {
+// topPrev (lg.promusTop, 11/12/2026) : division supérieure la saison précédente ; ses clubs (les relégués) ne sont pas traités en promus
+export function promotedTeams(lg, prev, cur, topPrev = null) {
   if (!lg.promus || !prev?.finished?.length) return null;
+  if (lg.promusTop && !topPrev?.teams) return null; // sans la liste des relégués, pas de correction (sinon les relégués seraient affaiblis)
   const before = new Set(); for (const f of toFinished(prev)) { before.add(String(f.homeId)); before.add(String(f.awayId)); }
   const now = new Set();
   for (const f of toFinished(cur)) { now.add(String(f.homeId)); now.add(String(f.awayId)); }
   for (const u of cur.upcoming || []) { now.add(String(u[1])); now.add(String(u[2])); }
   const out = new Set([...now].filter((id) => !before.has(id)));
+  if (lg.promusTop) { const top = Object.values(topPrev.teams).map((v) => v?.[0]); for (const id of [...out]) if (sameClub(cur.teams?.[id]?.[0], top)) out.delete(id); }
   return out.size && out.size <= MODEL.promotedMaxTeams ? out : null;
 }
 
@@ -116,7 +125,9 @@ export async function buildLeague(env, leagueId, season, now = Date.now(), index
 
   const finishedCur = toFinished(cur);
   const finishedAll = prev ? [...toFinished(prev), ...finishedCur] : finishedCur;
-  const newcomers = promotedTeams(lg, prev, cur);
+  const topPrev = lg.promusTop && prev ? await kvGet(env, srcKey(lg.promusTop, season - 1)) : null;
+  const newcomers = promotedTeams(lg, prev, cur, topPrev);
+  const tune = lg.tune || {}; // réglage propre au championnat (11/12/2026) : priorMatches, recentWeight, eloAlpha
   // Corners (20/11/2026) : forces sur 70 % buts + 30 % corners ; Elo, classement et forme sur les vrais buts
   let model, m7fin = null; // m7fin : matchs passés vus par M7 (mêlés aux corners), pour le suivi M7X
   if (CORNERS_LEAGUES[leagueId] && !secours) {
@@ -124,7 +135,7 @@ export async function buildLeague(env, leagueId, season, now = Date.now(), index
     const bl = blendCorners(finishedAll, maps);
     m7fin = bl.finished;
     model = { ...computeTeamRatings(bl.finished, { newcomers }), elo: computeElo(finishedAll), cornersMatchs: bl.n };
-  } else model = buildModel(finishedAll, { newcomers });
+  } else model = buildModel(finishedAll, { newcomers, priorMatches: tune.priorMatches, recentWeight: tune.recentWeight });
 
   // Coupes : forces en championnat de chaque équipe. Ligue des champions : écart de niveau entre championnats accentué
   // (coefficient à la puissance lg.coefPower, 1,5) ; mesuré sur 420 matchs (test/lab/RESULTATS-CDC-COEF.md). Inconnu : inchangé.
@@ -192,7 +203,7 @@ export async function buildLeague(env, leagueId, season, now = Date.now(), index
   const model0 = SUIVI_LEAGUES.has(+leagueId) && env.DB ? buildModel(finishedAll) : null;
   const suivi = [];
   const predictions = upcoming.map((m) => {
-    const p = calculate_match_prediction(m, { model, leagueId, season, domestic, national, cupElo, eloMix: !lg.cup && !lg.national });
+    const p = calculate_match_prediction(m, { model, leagueId, season, domestic, national, cupElo, eloMix: !lg.cup && !lg.national, eloAlpha: tune.eloAlpha });
     if (model0) {
       const p0 = calculate_match_prediction(m, { model: model0, leagueId, season, domestic, national });
       suivi.push({ match: p.matchId, ts: Date.parse(p.date), dom: p.teams.domicile.name, ext: p.teams.exterieur.name,
@@ -217,7 +228,7 @@ export async function buildLeague(env, leagueId, season, now = Date.now(), index
   // même modèle que les matchs publiés ; ces probabilités ne sont pas affichées sur le site (infos.publie = false).
   function suiviExtra() {
     return allUpcoming.slice(10).filter((m) => m.ts <= now + 7 * 86400000).map((m) => {
-      const p = calculate_match_prediction(m, { model, leagueId, season, domestic, national, cupElo, eloMix: !lg.cup && !lg.national });
+      const p = calculate_match_prediction(m, { model, leagueId, season, domestic, national, cupElo, eloMix: !lg.cup && !lg.national, eloAlpha: tune.eloAlpha });
       const p0 = calculate_match_prediction(m, { model: model0, leagueId, season, domestic, national });
       return { match: p.matchId, ts: Date.parse(p.date), dom: p.teams.domicile.name, ext: p.teams.exterieur.name,
         m0: [p0.poisson.proba1, p0.poisson.probaN, p0.poisson.proba2], m7: [p.poisson.proba1, p.poisson.probaN, p.poisson.proba2],

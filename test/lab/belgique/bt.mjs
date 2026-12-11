@@ -19,7 +19,7 @@ export function run(code, opts = {}) {
     const past = fin.filter((f) => f.date < date && f.season >= S - 1);
     if (past.length < 20) continue;
     let newcomers = null;
-    if (opts.promus) { const prev = new Set(), cur = new Set(); for (const f of past) (f.season === S - 1 ? prev : cur); for (const f of fin) if (f.season === S - 1) { prev.add(f.homeId); prev.add(f.awayId); } for (const f of fin) if (f.season === S) { cur.add(f.homeId); cur.add(f.awayId); } const nc = new Set([...cur].filter((t) => !prev.has(t))); if (nc.size && nc.size <= MODEL.promotedMaxTeams) newcomers = nc; }
+    if (opts.promus) { const prev = new Set(), cur = new Set(); for (const f of past) (f.season === S - 1 ? prev : cur); for (const f of fin) if (f.season === S - 1) { prev.add(f.homeId); prev.add(f.awayId); } for (const f of fin) if (f.season === S) { cur.add(f.homeId); cur.add(f.awayId); } const nc = new Set([...cur].filter((t) => !prev.has(t))); if (opts.top) { const top = new Set(); for (const o of parse(`${D}${opts.top}_${String(S - 1).slice(2)}${String(S).slice(2)}.csv`)) { top.add(o.HomeTeam); } for (const t of [...nc]) if (top.has(t)) nc.delete(t); } if (nc.size && (opts.top || nc.size <= MODEL.promotedMaxTeams)) newcomers = nc; }
     const model = { ...computeTeamRatings(past, { newcomers }), elo: computeElo(past) };
     for (const m of all.filter((x) => x.date === date && x.H > 1 && x.Dd > 1 && x.A > 1)) {
       const p = calculate_match_prediction({ teamDomId: m.home, teamExtId: m.away, date }, { model, leagueId: code, season: S, eloMix: true }).poisson;

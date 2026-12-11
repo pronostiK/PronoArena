@@ -1,3 +1,6 @@
 node_modules/
 .wrangler/
 .dev.vars
+# CSV football-data.co.uk : téléchargés à chaque passage (robot elo-c1.yml), jamais versionnés
+test/lab/cdc-elo/data/*.csv
+test/lab/belgique/data/

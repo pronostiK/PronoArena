@@ -949,6 +949,12 @@ console.log("\n— Promus —");
   check("Promus : les équipes absentes la saison précédente sont repérées (P joué, Q pas encore)", nc && nc.size === 2 && nc.has("P") && nc.has("Q"), JSON.stringify(nc && [...nc]));
   check("Promus : jamais en Championship ni en Ligue 2 (2e divisions)", promotedTeams(LEAGUES[40], prev, cur) === null && promotedTeams(LEAGUES[62], prev, cur) === null);
   check("Promus : jamais en coupe", promotedTeams(LEAGUES[2], prev, cur) === null);
+  // 2. Bundesliga (11/12/2026) : les relégués de la division supérieure ne sont pas des promus
+  { const c2 = { ...cur, teams: { P: ["FC St. Pauli 1910"], Q: ["VfL Osnabrück"] } }; const top = { teams: { 1: ["St. Pauli"], 2: ["FC Bayern München"] } };
+    const n2 = promotedTeams(LEAGUES[79], prev, c2, top);
+    check("Promus 2. Bundesliga : relégué (St. Pauli) écarté, promu (Osnabrück) gardé", n2 && n2.size === 1 && n2.has("Q"), JSON.stringify(n2 && [...n2]));
+    check("Promus 2. Bundesliga : sans liste des relégués, aucune correction", promotedTeams(LEAGUES[79], prev, c2, null) === null); }
+
   check("Promus : rien sans saison précédente", promotedTeams(LEAGUES[61], null, cur) === null);
   const many = mk(2026, [["W", "X", 1, 0], ["Y", "Z", 1, 0], ["V", "A", 1, 0]]);
   check(`Promus : garde-fou, plus de ${MODEL.promotedMaxTeams} nouvelles équipes → aucune correction`, promotedTeams(LEAGUES[61], prev, many) === null);

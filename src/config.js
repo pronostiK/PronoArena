@@ -81,11 +81,15 @@ export const LEAGUES = {
   // Arabie saoudite : ESPN (ksa.1) donne matchs, logos des clubs et direct ; 2 saisons d'historique vérifiées le 19/11/2026
   307: { name: "Saudi Pro League", logo: logo(2488), country: "Arabie saoudite", src: "espn:ksa.1" },
   // Italie, 2e division : ESPN (ita.2), matchs et logos vérifiés le 19/11/2026
-  136: { name: "Serie B", logo: logo(99), country: "Italie", src: "espn:ita.2" },
+  // 11/12/2026 (accord de Kay) : réglage propre, meilleur sur les 3 saisons rejouées (Brier 0,6550 → 0,6541 / 0,6260 → 0,6222 / 0,6600 → 0,6501 ; test/lab/RESULTATS-BELGIQUE.md)
+  136: { name: "Serie B", logo: logo(99), country: "Italie", src: "espn:ita.2", tune: { eloAlpha: 0.55, priorMatches: 10, recentWeight: 1 } },
   // Allemagne et Espagne, 2es divisions : ESPN (ger.2, esp.2), matchs, saisons 2025-26 / 2026-27 et logos vérifiés le 07/12/2026.
   // Moteur inchangé (pas de promus, pas de corners : ces deux championnats n'entrent ni dans le suivi M0/M7C ni dans ses empreintes)
-  79: { name: "2. Bundesliga", logo: logo(97), country: "Allemagne", src: "espn:ger.2" },
-  141: { name: "LaLiga 2", logo: logo(107), country: "Espagne", src: "espn:esp.2" },
+  // 11/12/2026 (accord de Kay) : promus seuls (les relégués de Bundesliga, lus dans fd:BL1, ne sont pas affaiblis) + réglage propre ;
+  // Brier 0,6527 → 0,6463 / 0,6331 → 0,6297 / 0,6257 → 0,6169 (bookmakers 26-27 : 0,6215)
+  79: { name: "2. Bundesliga", logo: logo(97), country: "Allemagne", src: "espn:ger.2", promus: true, promusTop: "fd:BL1", tune: { priorMatches: 10, recentWeight: 1 } },
+  // 11/12/2026 (accord de Kay) : réglage propre ; Brier 0,6254 → 0,6217 / 0,6361 → 0,6316 / 0,6119 → 0,6100
+  141: { name: "LaLiga 2", logo: logo(107), country: "Espagne", src: "espn:esp.2", tune: { eloAlpha: 0.55, priorMatches: 10, recentWeight: 1 } },
   62: { name: "Ligue 2", logo: logo(96), country: "France", src: "espn:fra.2" },
   // 11/12/2026 (accord de Kay) : Elo commun « euro » (C1 + C3 + C4), Brier 0,5976 → 0,5828 / 0,5909 → 0,5623 / 0,5888 → 0,5586 (test/lab/RESULTATS-CDC-ELO.md)
   3: { name: "Europa League", logo: logo(2310), country: "Europe", src: "espn:uefa.europa", cup: true, cupElo: "euro", domestic: ESPN_DOMESTIC },

@@ -105,12 +105,12 @@ export function computeTeamRatings(finished, opts = {}) {
   const s = MODEL.specificWeight, ratings = {};
   for (const [id, list] of Object.entries(byTeam)) {
     const isNew = !!newcomers?.has(String(id));
-    const K = isNew ? MODEL.promoted.priorMatches : MODEL.priorMatches;
+    const K = isNew ? MODEL.promoted.priorMatches : (opts.priorMatches ?? MODEL.priorMatches); // opts : réglage propre au championnat (lg.tune)
     const a0 = isNew ? MODEL.promoted.attack : 1, d0 = isNew ? MODEL.promoted.defense : 1;
     const recent = list.sort((a, b) => b.ts - a.ts).slice(0, MODEL.windowMatches);
     const v = { hf: 0, ha: 0, hw: 0, af: 0, aa: 0, aw: 0 };
     recent.forEach((f, i) => {
-      const x = i < MODEL.recentMatches ? MODEL.recentWeight : 1;
+      const x = i < MODEL.recentMatches ? (opts.recentWeight ?? MODEL.recentWeight) : 1;
       if (String(f.homeId) === id) { v.hf += x * f.hg / avgHome; v.ha += x * f.ag / avgAway; v.hw += x; }
       else { v.af += x * f.ag / avgAway; v.aa += x * f.hg / avgHome; v.aw += x; }
     });
@@ -268,14 +268,16 @@ export function calculate_match_prediction(match, ctx) {
     const E = MODEL.eloMix, x = (eloD - eloE) / 100;
     const pA = sig(E.cut1 - E.slope * x), pAD = sig(E.cut2 - E.slope * x), e = [1 - pAD, Math.max(pAD - pA, 1e-9), pA];
     const base = [poisson.proba1, poisson.probaN, poisson.proba2], tb = base.reduce((a, b) => a + b, 0);
-    poisson = calculate_poisson_match(lambdaDom, lambdaExt, MODEL.rho, base.map((p, i) => (1 - E.alpha) * (p / tb) + E.alpha * e[i]));
+    const al = ctx.eloAlpha ?? E.alpha; // ctx.eloAlpha : part d'Elo propre au championnat (lg.tune)
+    poisson = calculate_poisson_match(lambdaDom, lambdaExt, MODEL.rho, base.map((p, i) => (1 - al) * (p / tb) + al * e[i]));
   }
   // Coupes d'Europe : mélange avec l'Elo commun des clubs, seulement si les deux équipes en ont un (sinon calcul d'avant)
   if (ctx.cupElo?.has(String(match.teamDomId)) && ctx.cupElo.has(String(match.teamExtId)) && sourceCalc !== "elo-selections") {
     const E = MODEL.cupElo, x = (ctx.cupElo.get(String(match.teamDomId)) - ctx.cupElo.get(String(match.teamExtId)) + E.home) / 100;
     const pA = sig(E.cut1 - E.slope * x), pAD = sig(E.cut2 - E.slope * x), e = [1 - pAD, Math.max(pAD - pA, 1e-9), pA];
     const base = [poisson.proba1, poisson.probaN, poisson.proba2], tb = base.reduce((a, b) => a + b, 0);
-    poisson = calculate_poisson_match(lambdaDom, lambdaExt, MODEL.rho, base.map((p, i) => (1 - E.alpha) * (p / tb) + E.alpha * e[i]));
+    const al = ctx.eloAlpha ?? E.alpha; // ctx.eloAlpha : part d'Elo propre au championnat (lg.tune)
+    poisson = calculate_poisson_match(lambdaDom, lambdaExt, MODEL.rho, base.map((p, i) => (1 - al) * (p / tb) + al * e[i]));
     eloD = ctx.cupElo.get(String(match.teamDomId)); eloE = ctx.cupElo.get(String(match.teamExtId)); sourceCalc += "+elo";
   }
   const cote = (p) => (p > 0 ? Math.round((1 / p) * 100) / 100 : null);

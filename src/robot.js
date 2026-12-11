@@ -251,6 +251,7 @@ export async function runRobot(env, now = Date.now()) {
   // Elo commun de la C1 : nouveau fichier (rafraîchi chaque lundi par .github/workflows/elo-c1.yml) = recalcul unique des compétitions concernées
   // 10/12/2026 : promus activés pour la Belgique (144) = un recalcul unique
   if (index._promusBel !== 1) { index._promusBel = 1; toRebuild.add(144); }
+  if (index._div2Rev !== 1) { index._div2Rev = 1; for (const id of [79, 136, 141]) toRebuild.add(id); } // 11/12/2026 : réglages propres des 2es divisions
   if (index._promusBra !== 1) { index._promusBra = 1; toRebuild.add(71); } // 11/12/2026 : promus activés pour le Brésil
   const cupEloRev = `${CUP_ELO_SEED.asOf}:${CUP_ELO_SEED_EURO.asOf}:noms1`; // « noms1 » : correspondances de noms du 10/12/2026 (Bayern, Sporting, Slavia)
   if (index._cupEloAsOf !== cupEloRev) { index._cupEloAsOf = cupEloRev; for (const [id, lg] of Object.entries(LEAGUES)) if (lg.cupElo && lg.robot !== false) toRebuild.add(Number(id)); }

@@ -87,8 +87,10 @@ export const LEAGUES = {
   79: { name: "2. Bundesliga", logo: logo(97), country: "Allemagne", src: "espn:ger.2" },
   141: { name: "LaLiga 2", logo: logo(107), country: "Espagne", src: "espn:esp.2" },
   62: { name: "Ligue 2", logo: logo(96), country: "France", src: "espn:fra.2" },
-  3: { name: "Europa League", logo: logo(2310), country: "Europe", src: "espn:uefa.europa", cup: true, domestic: ESPN_DOMESTIC },
-  848: { name: "Conference League", logo: logo(20296), country: "Europe", src: "espn:uefa.europa.conf", cup: true, domestic: ESPN_DOMESTIC },
+  // 11/12/2026 (accord de Kay) : Elo commun « euro » (C1 + C3 + C4), Brier 0,5976 → 0,5828 / 0,5909 → 0,5623 / 0,5888 → 0,5586 (test/lab/RESULTATS-CDC-ELO.md)
+  3: { name: "Europa League", logo: logo(2310), country: "Europe", src: "espn:uefa.europa", cup: true, cupElo: "euro", domestic: ESPN_DOMESTIC },
+  // 11/12/2026 : idem, Brier 0,5846 → 0,5676 / 0,6150 → 0,5871 / 0,5939 → 0,5391
+  848: { name: "Conference League", logo: logo(20296), country: "Europe", src: "espn:uefa.europa.conf", cup: true, cupElo: "euro", domestic: ESPN_DOMESTIC },
   5: { name: "Ligue des Nations", logo: logo(2395), country: "Europe", src: "espn:uefa.nations", cup: true, national: true },
   15: { name: "Coupe du monde", logo: logo(4), country: "Monde", src: "fd:WC", cup: true, national: true, robot: false },
   // SportAPI (sportapi.ai) : la clé « sp:<id> » est l'identifiant de la compétition chez SportAPI

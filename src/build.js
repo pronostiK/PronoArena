@@ -13,7 +13,7 @@ import { linkStrict, buildTable } from "./liaison.js";
 import { EQUIPES } from "./liaison-table.js";
 import { keyPoints } from "./keypoints.js";
 import { COMPOS_KEY } from "./compos.js";
-import { cupEloFor } from "./elo-cup.js";
+import { cupEloFor, seedFor } from "./elo-cup.js";
 import { flagTeams, flagUrl } from "./flags.js";
 import { usesClubLogos, logoKey, applyClubLogos, clubLogo, dropBareLogos } from "./clublogos.js";
 
@@ -175,7 +175,7 @@ export async function buildLeague(env, leagueId, season, now = Date.now(), index
   // Coupes d'Europe : Elo commun des clubs (src/elo-cup.js). Équipe sans Elo : calcul d'avant, signalé dans le statut.
   let cupElo = null;
   if (lg.cupElo && !secours) {
-    const ce = cupEloFor(cur.teams, finishedCur);
+    const ce = cupEloFor(cur.teams, finishedCur, seedFor(lg.cupElo));
     cupElo = ce.elo;
     domesticStatus.push({ source: "elo-commun", equipes: ce.elo.size, ...(ce.inconnus.length ? { sansElo: ce.inconnus } : {}) });
   }

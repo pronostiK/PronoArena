@@ -10,13 +10,18 @@ export function domesticMatches() {
     const f = `data/${c}_${s}.csv`; if (!fs.existsSync(f)) continue;
     for (const r of parseCsv(fs.readFileSync(f, "utf8"))) { if (!r.Date || r.FTHG === "" || r.FTHG === undefined || isNaN(+r.FTHG)) continue; out.push({ lg, season, home: r.HomeTeam, away: r.AwayTeam, hg: +r.FTHG, ag: +r.FTAG, ts: dmy(r.Date) }); }
   }
-  for (const [c, lg] of [["AUT", "aut"], ["NOR", "nor"]]) {
+  // EURO=1 (seed Europa / Conference League, 11/12/2026) : Danemark, Suisse, Pologne, Roumanie, Suède en plus
+  const extra = process.env.EURO ? [["DNK", "dnk"], ["SWZ", "swz"], ["POL", "pol"], ["ROU", "rou"], ["SWE", "swe"]] : [];
+  for (const [c, lg] of [["AUT", "aut"], ["NOR", "nor"], ...extra]) {
+    if (!fs.existsSync(`data/new_${c}.csv`)) continue;
     for (const r of parseCsv(fs.readFileSync(`data/new_${c}.csv`, "utf8"))) {
       const y = parseInt(String(r.Season)); if (!(y >= 2023) || r.HG === "" || isNaN(+r.HG)) continue;
       // saison européenne (aut) : "2024/2025" ; norvégienne (nor) : année civile
-      out.push({ lg, season: lg === "aut" ? +String(r.Season).slice(0, 4) : y, home: r.Home, away: r.Away, hg: +r.HG, ag: +r.AG, ts: dmy(r.Date) });
+      out.push({ lg, season: !["nor", "swe"].includes(lg) ? +String(r.Season).slice(0, 4) : y, home: r.Home, away: r.Away, hg: +r.HG, ag: +r.AG, ts: dmy(r.Date) });
     }
   }
   return out;
 }
-export const clMatches = () => Object.values(JSON.parse(fs.readFileSync("data/cl.json"))).flat().filter((m) => m.done && Number.isFinite(m.hg) && Number.isFinite(m.ag));
+// Matchs européens : C1 seule, ou (EURO=1) C1 + Europa League + Conference League, chacun marqué de sa compétition
+const readCup = (f, comp) => (fs.existsSync(f) ? Object.values(JSON.parse(fs.readFileSync(f))).flat().map((m) => ({ ...m, comp })) : []);
+export const clMatches = () => [...readCup("data/cl.json", "cl"), ...(process.env.EURO ? [...readCup("data/el.json", "el"), ...readCup("data/uecl.json", "uecl")] : [])].filter((m) => m.done && Number.isFinite(m.hg) && Number.isFinite(m.ag));

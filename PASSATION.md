@@ -16,6 +16,13 @@
 - **Google Search Console (13/12/2026)** : site validé par le fichier `site/public/googlec92653ba8ca609bd.html`. **Ne jamais le supprimer ni le renommer**, sinon Google retire la validation. Plan du site : `site/public/sitemap.xml`, signalé dans `site/public/robots.txt`.
 - **Règle des petits gains (Kay)** : un gain, même 0,001 de Brier, est pris s'il va dans le même sens sur chaque saison testée et n'abîme rien ailleurs. Ne pas écarter un petit gain sans regarder apport, coût, interactions, robustesse.
 
+### Session Claude Code du 13/12/2026 (soir)
+- **Robot (main 176940a)** : les jours de nombreux matchs, le direct prenait toutes les places et des sources restaient 10-12 h sans mise à jour (Arabie, Ligue 2, Turquie en erreur). `withStarved` (`src/robot.js`) : si toutes les places vont au direct, une place de plus pour la source oubliée depuis plus de 4 h (budget ESPN inchangé, 34). Vérifié en ligne : Arabie 20:10, Ligue 2 20:50, Turquie 21:40 UTC de nouveau à jour.
+- **Google** : `sitemap.xml` + `robots.txt` en ligne, site validé dans Search Console (voir la règle du fichier Google plus bas). Les onglets en `#/` restent invisibles pour Google : chantier « vraies adresses » à décider plus tard.
+- **Refus ESPN le 13/12 au soir** : tur.1 (09:40) puis fra.1 (20:20, [403]). À regarder lundi 14/12 9 h comme prévu ; si ça continue, ESPN_BUDGET 34 → 30.
+- **Réseaux sociaux (règle de Kay)** : dans les textes et hashtags, dire « avis », « duel », « rencontre », « matchs du jour » ; jamais « pronostic », « analyse sportive » ni hashtags de ce genre (vidéos signalées sur TikTok). Le nom « Duel Prono » ne pose pas de problème.
+- **Avatar TikTok de Kay** importé dans son Canva (Importations, 13/12) pour les vidéos où il présente les duels.
+
 ### Choix déjà tranchés par Kay : ne plus les proposer
 - Garder « Remboursé si nul » (onglet Scénarios) et le mot « bookmakers » dans le Verdict.
 - Garder le « Bilan du moteur 30 jours » du Verdict même quand il y a peu de matchs (refus de le masquer, 25/11).

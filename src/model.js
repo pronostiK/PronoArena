@@ -208,7 +208,8 @@ export function groupTables(finished, pairs) {
   for (const id of parent.keys()) { const g = find(id); if (!groups.has(g)) groups.set(g, new Set()); groups.get(g).add(id); }
   if (!groups.size || [...groups.values()].some((g) => g.size < 3 || g.size > 6)) return null;
   const out = new Map();
-  for (const g of groups.values()) for (const row of leagueTable(finished.filter((f) => g.has(f.homeId)))) out.set(row.id, { ...row, groupe: true });
+  let gid = 0; // gid : numéro du groupe (onglet Classement : tableau du groupe du match)
+  for (const g of groups.values()) { gid++; for (const row of leagueTable(finished.filter((f) => g.has(f.homeId)))) out.set(row.id, { ...row, groupe: true, gid }); }
   return out;
 }
 

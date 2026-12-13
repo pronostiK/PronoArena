@@ -13,6 +13,7 @@
 - **Kay est daltonien** (vert et rouge indiscernables) : ne jamais distinguer une information seulement par le vert ou le rouge ; toujours un repère sans couleur (lettre, icône). Sur le site : bleu = victoire, orange = défaite, gris = nul, avec les lettres V / N / D.
 - **Accord de Kay avant chaque mise en ligne** (fusion sur main = publication automatique par Cloudflare). Sur son ordinateur, pour voir la nouvelle version : Ctrl + Maj + R.
 - **Interdits** : jamais le nom de l'éditeur dans le site ni dans le dépôt ; jamais les mots « pari » ou « bookmaker » dans ce que voit le visiteur (exception voulue par Kay : le mot « bookmakers » du Verdict) ; jamais de données Bzzoiro brutes dans le dépôt public ; jamais de clé API dans le dépôt ni dans la conversation.
+- **Google Search Console (13/12/2026)** : site validé par le fichier `site/public/googlec92653ba8ca609bd.html`. **Ne jamais le supprimer ni le renommer**, sinon Google retire la validation. Plan du site : `site/public/sitemap.xml`, signalé dans `site/public/robots.txt`.
 - **Règle des petits gains (Kay)** : un gain, même 0,001 de Brier, est pris s'il va dans le même sens sur chaque saison testée et n'abîme rien ailleurs. Ne pas écarter un petit gain sans regarder apport, coût, interactions, robustesse.
 
 ### Choix déjà tranchés par Kay : ne plus les proposer

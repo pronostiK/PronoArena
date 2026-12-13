@@ -108,6 +108,17 @@ export async function saveLeague(env, leagueId, season, now, index = null) {
   return true;
 }
 
+// Jours de nombreux matchs : les matchs en direct prenaient toutes les places du passage, et les autres sources
+// n'étaient plus relues pendant 10 à 12 h (vu le 13/12/2026 : Arabie saoudite, Ligue 2, Turquie en erreur sans nouvel essai).
+// Si toutes les places vont aux matchs en direct, une place de plus pour la source oubliée depuis le plus longtemps (au-delà de 4 h).
+export function withStarved(due, all, index, now) {
+  if (!due.length || !due.every((x) => x.urgent)) return due;
+  const late = all
+    .filter((x) => !x.urgent && !due.includes(x) && now - (index[x.k]?.updatedAt || 0) > 4 * HOUR)
+    .sort((a, b) => (index[a.k]?.updatedAt || 0) - (index[b.k]?.updatedAt || 0))[0];
+  return late ? [...due, late] : due;
+}
+
 export async function runRobot(env, now = Date.now()) {
   const season = currentSeason(new Date(now));
   const index = (await kvGet(env, INDEX_KEY)) || {};
@@ -155,7 +166,7 @@ export async function runRobot(env, now = Date.now()) {
   const spSeen = new Set();
   const all = pickDue(robotSources(season), index, now, waiting).filter((x) => !x.src.startsWith("sp:") || (!spSeen.has(x.season) && spSeen.add(x.season)));
   const nUrgent = all.filter((x) => x.urgent).length;
-  const due = all.slice(0, Math.max(MAX_PER_RUN - (compoDone ? 1 : 0), Math.min(6, nUrgent)));
+  const due = withStarved(all.slice(0, Math.max(MAX_PER_RUN - (compoDone ? 1 : 0), Math.min(6, nUrgent))), all, index, now);
   const toRebuild = new Set();
 
   const ready = (id) => {

@@ -1,7 +1,7 @@
 // Tests Duel Prono V7 : robot, pronostics, stats, coupes, face-à-face, état, limites Cloudflare gratuites
 import { NOW, SIM, STRENGTH, installFetch, makeKV, makeD1, calls, DB as WORLD } from "./sim.mjs";
 import worker from "../src/index.js";
-import { runRobot, pickDue } from "../src/robot.js";
+import { runRobot, pickDue, withStarved } from "../src/robot.js";
 import { robotSources } from "../src/config.js";
 import { calculate_poisson_match, buildModel, calculate_match_prediction, teamStats, computeTeamRatings, leagueTable } from "../src/model.js";
 import { weekOf, pointsFor } from "../src/arena.js";
@@ -384,6 +384,18 @@ const s = calculate_poisson_match(1.4, 1.1);
   const src = [{ src: "espn:uefa.nations", season: 2026, kind: "live", main: true }, { src: "sp:16", season: 2025, kind: "history", main: false }];
   const idx = { "espn:uefa.nations@2026": { updatedAt: 0, complete: true, live: true, nextTs: NOW - 600000 }, "sp:16@2025": { updatedAt: NOW - 3000000, complete: false } };
   check("Robot : l'historique SportAPI incomplet passe avant les matchs en direct", pickDue(src, idx, NOW)[0].src === "sp:16");
+}
+{
+  // Jour de nombreux matchs : quand toutes les places vont aux matchs en direct, la source oubliée depuis plus de 4 h obtient une place en plus
+  const H = 3600000, live = (src) => ({ src, season: 2026, kind: "live", k: `${src}@2026`, urgent: true });
+  const late = { src: "espn:ksa.1", season: 2026, kind: "live", k: "espn:ksa.1@2026", urgent: false };
+  const recent = { src: "espn:sco.1", season: 2026, kind: "live", k: "espn:sco.1@2026", urgent: false };
+  const due = ["espn:eng.1", "espn:esp.1", "espn:ita.1", "espn:ger.1"].map(live);
+  const idx = { "espn:ksa.1@2026": { updatedAt: NOW - 12 * H }, "espn:sco.1@2026": { updatedAt: NOW - 3.5 * H } };
+  const r1 = withStarved(due, [...due, recent, late], idx, NOW);
+  const r2 = withStarved(due, [...due, recent], idx, NOW);
+  const r3 = withStarved([due[0], recent], [due[0], recent, late], idx, NOW);
+  check("Robot : une source oubliée depuis plus de 4 h a une place même quand les matchs en direct prennent tout", r1.length === 5 && r1[4] === late && r2.length === 4 && r3.length === 2, `${r1.length}/${r2.length}/${r3.length}`);
 }
 check("Probabilités 1N2 = 100 %", Math.abs(s.proba1 + s.probaN + s.proba2 - 1) < 0.003);
 

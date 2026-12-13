@@ -11,6 +11,7 @@ import { predsKey, allKey, getH2H, buildVerdict } from "./build.js";
 import { ABS_KEY, absentsPair, probablePair } from "./absents.js";
 import { COMPOS_KEY, composFor } from "./compos.js";
 import { kvGet } from "./sources.js";
+import { buildLive as liveScores } from "./live.js";
 import { auth, HttpError } from "./arena.js";
 
 // 11/12/2026 : Haiku + recherche web (choix de Kay, coût bas ; « il répond souvent je ne sais pas » → recherche web et contexte enrichi).
@@ -77,10 +78,17 @@ export function resultsContext(verdict) {
   return "Résultats des 3 derniers jours (score final ; pronostic Duel Prono publié avant le match) :\n" + ms.map((m) => `- ${m.competition} : ${m.domicile.nom} ${m.score.dom}-${m.score.ext} ${m.exterieur.nom} (pronostic ${m.moteur.prono} à ${pct(m.moteur.proba)}, ${m.juste["1N2"] ? "juste" : "raté"})`).join("\n") + "\n\n";
 }
 
-export function listContext(all, now = Date.now()) {
-  const up = (all?.matchs || []).filter((m) => m.poisson && Date.parse(m.date) > now - 2 * 3600000).slice(0, 120);
-  if (!up.length) return "Aucun match à venir dans les données du site pour le moment.";
-  return "Matchs à venir sur Duel Prono, heure de Paris (probabilités 1 / N / 2) :\n" + up.map((m) => `- ${when(m.date)} ${lgName(m.leagueId)} : ${m.teams.domicile.name} – ${m.teams.exterieur.name} : ${pct(m.poisson.proba1)} / ${pct(m.poisson.probaN)} / ${pct(m.poisson.proba2)}`).join("\n");
+// 13/12/2026 : les matchs déjà commencés ou terminés depuis moins de 24 h restent dans le contexte (avant : coupés 2 h après le coup d'envoi,
+// alors que le Verdict ne les archive qu'ensuite ; le chat disait « pas de probabilité publiée » pour Lazio – Roma). live = scores du jour (/live).
+export function listContext(all, now = Date.now(), live = null) {
+  const ms = (all?.matchs || []).filter((m) => m.poisson && Date.parse(m.date) > now - 24 * 3600000);
+  const past = ms.filter((m) => Date.parse(m.date) <= now), up = ms.filter((m) => Date.parse(m.date) > now).slice(0, 120);
+  const line = (m) => `- ${when(m.date)} ${lgName(m.leagueId)} : ${m.teams.domicile.name} – ${m.teams.exterieur.name} : ${pct(m.poisson.proba1)} / ${pct(m.poisson.probaN)} / ${pct(m.poisson.proba2)}`;
+  const score = (m) => { const l = live?.[`${m.leagueId}:${m.matchId}`]; return l && l.d != null ? ` → ${l.etat === "fin" ? "score final" : "score en cours"} ${l.d}-${l.e}` : ""; };
+  let out = "";
+  if (past.length) out += "Matchs commencés ou joués ces dernières 24 h (probabilités publiées AVANT le match) :\n" + past.map((m) => line(m) + score(m)).join("\n") + "\n\n";
+  if (!up.length) return out + "Aucun autre match à venir dans les données du site pour le moment.";
+  return out + "Matchs à venir sur Duel Prono, heure de Paris (probabilités 1 / N / 2) :\n" + up.map(line).join("\n");
 }
 
 export const SYSTEM = (langue) => `Tu es l'assistant de Duel Prono, un site qui publie des probabilités de matchs de football calculées par un modèle statistique, et un jeu de pronostics gratuit (l'Arène, sans mise ni gain). Tu es un vrai connaisseur du football : réponds comme un consultant passionné, précis et utile.
@@ -117,8 +125,8 @@ export async function handleChat(env, request, now = Date.now(), fetcher = fetch
     }
   }
   if (!context) {
-    const [raw, v] = await Promise.all([env.PRONO_CACHE.get(allKey(season)), buildVerdict(env, Object.keys(LEAGUES).map(Number), season, now, 3).catch(() => null)]);
-    context = resultsContext(v) + listContext(raw ? JSON.parse(raw) : null, now);
+    const [raw, v, lv] = await Promise.all([env.PRONO_CACHE.get(allKey(season)), buildVerdict(env, Object.keys(LEAGUES).map(Number), season, now, 3).catch(() => null), liveScores(env, now).catch(() => null)]);
+    context = resultsContext(v) + listContext(raw ? JSON.parse(raw) : null, now, lv?.matchs);
   }
 
   const hist = (Array.isArray(body.historique) ? body.historique : []).slice(-MAX_TURNS)

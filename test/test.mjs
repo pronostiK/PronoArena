@@ -544,6 +544,10 @@ console.log("\n— Arène —");
     const L61 = await call("/league-predictions?leagueId=61", { token: s1.token }), m61 = L61.predictions?.[0];
     const rm = m61 ? await tryChat(C, { question: "Et ce match ?", leagueId: 61, matchId: m61.matchId }, s1.token) : null;
     check("Chat IA : sur la page d'un duel, le match ouvert est dans le contexte (probabilités du site)", rm?.success && sent.system.includes("Match ouvert par le joueur") && sent.system.includes(m61.teams.domicile.name), sent?.system?.slice(-400));
+    { const { listContext } = await import("../src/chat.js"); const T0 = Date.UTC(2026, 11, 13, 13, 45);
+      const mk = (id, iso) => ({ matchId: id, leagueId: 135, date: iso, teams: { domicile: { name: "SS Lazio" }, exterieur: { name: "AS Roma" } }, poisson: { proba1: 0.4, probaN: 0.3, proba2: 0.3 } });
+      const txt = listContext({ matchs: [mk("1", "2026-12-13T11:30:00Z"), mk("2", "2026-12-12T09:00:00Z")] }, T0, { "135:1": { d: 2, e: 1, etat: "fin" } });
+      check("Chat IA : match joué il y a 2 h 15 encore connu, avec probabilités d'avant-match et score final (Lazio – Roma, 13/12)", /commencés ou joués/.test(txt) && /score final 2-1/.test(txt) && (txt.match(/Lazio/g) || []).length === 1, txt); }
     for (let i = 2; i < CHAT_PER_DAY; i++) await tryChat(C, { question: "Encore " + i }, s1.token);
     const over = await tryChat(C, { question: "Une de trop" }, s1.token);
     check("Chat IA : 11e question du jour refusée", over.status === 429 && /10 questions du jour/.test(over.error), JSON.stringify(over));

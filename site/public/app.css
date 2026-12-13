@@ -771,3 +771,19 @@ a.more { color: var(--orange); }
   .chat-fab { bottom: 28px; right: 28px; }
   .chat-box { right: 28px; left: auto; bottom: 28px; width: 420px; border-radius: 18px; border-bottom: 1px solid var(--line); }
 }
+
+/* ---------- Onglet Classement (13/12/2026) ---------- */
+@media (max-width: 999px) { .tabs.t5, .tabs.t6 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+.st-panel h2 { display: flex; align-items: center; gap: 8px; }
+.st-lg { width: 22px; height: 22px; object-fit: contain; }
+.st-wrap { margin: 0 -6px; }
+.st { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.st th { background: var(--surface); color: var(--muted); font-weight: 700; font-size: 11px; text-transform: uppercase; padding: 8px 4px; text-align: center; z-index: 1; }
+.st td { padding: 8px 4px; text-align: center; border-top: 1px solid var(--line-soft); }
+.st .st-team { text-align: left; width: 100%; }
+.st td.st-team { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.st td.st-team img { width: 20px; height: 20px; object-fit: contain; flex: none; }
+.st td.st-team span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46vw; }
+.st tr.hi td { background: #3a2312; color: var(--text); font-weight: 700; }
+.st tr.hi td:first-child { box-shadow: inset 3px 0 0 var(--orange); }
+@media (min-width: 1000px) { .st { font-size: 14px; } .st td.st-team span { max-width: 280px; } }

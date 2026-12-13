@@ -86,6 +86,9 @@
   // ---------- Textes fixes ----------
   const D = {
     // Chat IA (11/12/2026)
+    // Onglet Classement (13/12/2026)
+    "Équipe": "Team", "Classement du groupe": "Group table", "Championnat": "League",
+    "Pas de classement de groupe pour ce match.": "No group table for this match.",
     "Chat IA": "AI chat", "Ouvrir le chat IA": "Open the AI chat", "Fermer le chat": "Close the chat", "Envoyer": "Send", "Ta question…": "Your question…", "Ta question": "Your question",
     "Le chat IA est réservé aux inscrits. Pose tes questions sur les matchs et les probabilités du site.": "The AI chat is for registered members. Ask your questions about the matches and the site's probabilities.",
     "Pose ta question sur un match, une équipe ou les probabilités. Sur la page d'un duel, le chat connaît ce match.": "Ask about a match, a team or the probabilities. On a duel's page, the chat knows that match.",
@@ -236,6 +239,8 @@
   const REL = { "élevée": "High", "moyenne": "Medium", "faible": "Low", "—": "—" };
   const AFTER = "Every forecast is frozen before kick-off: nothing is changed afterwards.";
   const R = [
+    [/^(.+) : championnat non suivi par Duel Prono\.$/, (m) => `${m[1]}: league not covered by Duel Prono.`],
+    [/^(.+) : classement indisponible\.$/, (m) => `${m[1]}: table unavailable.`],
     [/^(\d+) questions restantes aujourd'hui$/, (m) => `${m[1]} questions left today`],
     [/^Score à (\d{1,2}:\d{2})$/, (m) => `Score at ${m[1]}`],
     [/^retour prévu le (.+)$/, (m) => `expected back ${m[1]}`],
@@ -305,7 +310,7 @@
 
   // ---------- Traduction de la page au fil de l'affichage ----------
   // Noms d'équipes et pseudos : jamais traduits, même s'ils ressemblent à un mot du site
-  const KEEP = ".team b, .row-tm b, .pick .tm, .rk-name b, .pod b, .account-name, .me-hero h1, #club-now b, .club small, .pl-name, .form-head b, .xi-h b, .mp-teams, .kp-list, .kp-fws, .chat-msg, input, textarea";
+  const KEEP = ".team b, .row-tm b, .pick .tm, .rk-name b, .pod b, .account-name, .me-hero h1, #club-now b, .club small, .pl-name, .form-head b, .xi-h b, .mp-teams, .kp-list, .kp-fws, .chat-msg, .st-team span, input, textarea";
   const ATTRS = ["aria-label", "title", "alt", "placeholder"];
   function text(n) {
     const p = n.parentElement;

@@ -95,6 +95,24 @@ function sameClub(name, names) {
   return names.some((n) => { const ts = new Set(eloKey(n).split(" ").filter(Boolean)); if (!ts.size) return false; const [a, b] = ts.size <= tk.size ? [ts, tk] : [tk, ts]; return [...a].every((w) => b.has(w)); });
 }
 
+// Onglet Classement (13/12/2026) : championnat de chaque club d'une coupe d'Europe, retrouvé dans les classements déjà calculés
+// (même fournisseur : même identifiant ; sinon même nom). Premières divisions d'abord. Rien si le club n'est dans aucun de nos championnats.
+export async function domesticTables(env, season) {
+  const ids = Object.entries(LEAGUES).filter(([, l]) => !l.cup && !l.national).map(([id]) => Number(id));
+  const out = [];
+  for (const id of ids) {
+    const raw = await env.PRONO_CACHE.get(predsKey(id, season)).catch(() => null);
+    if (!raw) continue;
+    try { const d = JSON.parse(raw); if (d.classement?.length) out.push({ id, prov: LEAGUES[id].src.split(":")[0], tier: /\.2$|^espn:(ita|esp|ger|fra|eng)\.2/.test(LEAGUES[id].src) || [40, 62, 79, 136, 141].includes(id) ? 2 : 1, rows: d.classement }); } catch { /* clé illisible : ignorée */ }
+  }
+  return out.sort((a, b) => a.tier - b.tier);
+}
+export function findDomestic(tables, prov, team) {
+  for (const t of tables) { const r = t.prov === prov && t.rows.find((x) => String(x.id) === String(team.id)); if (r) return { id: t.id, rang: r.rang, points: r.points }; }
+  for (const t of tables) { const r = t.rows.find((x) => sameClub(team.name, [x.nom])); if (r) return { id: t.id, rang: r.rang, points: r.points }; }
+  return null;
+}
+
 // Promus : équipes de la saison en cours absentes de la saison précédente (1res divisions testées seulement)
 // topPrev (lg.promusTop, 11/12/2026) : division supérieure la saison précédente ; ses clubs (les relégués) ne sont pas traités en promus
 export function promotedTeams(lg, prev, cur, topPrev = null) {
@@ -221,8 +239,18 @@ export async function buildLeague(env, leagueId, season, now = Date.now(), index
     // Points clés et Force / Faiblesse (faits vérifiables tirés des matchs déjà en mémoire)
     const kp = keyPoints({ domId: p.teams.domicile.id, extId: p.teams.exterieur.id, all: formePool, cur: finishedCur, table, isLeague: !lg.cup && !lg.national, statsD: p.teams.domicile.stats, statsE: p.teams.exterieur.stats });
     if (kp) p.analyse = kp;
+    // Sélections : tableau du groupe du match (onglet Classement)
+    if (lg.national && p.teams.domicile.classement?.groupe) {
+      const grp = [...rank.values()].filter((r) => r.groupe && (r.gid ?? null) === (rank.get(p.teams.domicile.id)?.gid ?? null));
+      if (grp.length >= 3 && grp.length <= 6) p.groupe = grp.sort((a, b) => a.rang - b.rang).map((r) => ({ rang: r.rang, id: r.id, nom: names[r.id]?.[0] || r.id, logo: names[r.id]?.[1] || null, joues: r.j, v: r.v, n: r.n, d: r.d, diff: r.diff, points: r.pts }));
+    }
     return p;
   });
+  // Coupes d'Europe : championnat de chaque club (onglet Classement)
+  if (lg.cup && !lg.national && predictions.length) {
+    const tables = await domesticTables(env, season);
+    for (const p of predictions) for (const side of ["domicile", "exterieur"]) p.teams[side].championnat = findDomestic(tables, provider, p.teams[side]);
+  }
 
   // Suivi : matchs des 7 prochains jours au-delà des 10 publiés (ex. Championship, 12 matchs le samedi). Mêmes fonctions,
   // même modèle que les matchs publiés ; ces probabilités ne sont pas affichées sur le site (infos.publie = false).

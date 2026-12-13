@@ -695,6 +695,38 @@
     document.getElementById("a-h2h-panel").hidden = false;
   }
 
+  // ---------- Onglet Classement (13/12/2026, idée de Kay) ----------
+  // Championnat : tableau complet, les deux équipes surlignées. Coupe d'Europe : le championnat de chaque club. Sélections : le groupe.
+  function standTable(rows, hi, title, logo) {
+    const isHi = (r) => hi.some((h) => h && (String(h.id) === String(r.id) || h.rang === r.rang && h.nom === r.nom));
+    const sign = (x) => (x > 0 ? "+" + x : String(x));
+    return `<section class="panel st-panel"><h2>${logo ? `<img class="st-lg" src="${esc(logo)}" alt="" loading="lazy">` : ico("trophy")}${esc(title)}</h2>
+      <div class="st-wrap"><table class="st"><thead><tr><th>#</th><th class="st-team">Équipe</th>${(I18N.lang === "en" ? ["P", "W", "D", "L", "GD", "Pts"] : ["J", "G", "N", "P", "Diff", "Pts"]).map((h) => `<th translate="no">${h}</th>`).join("")}</tr></thead><tbody>
+      ${rows.map((r) => `<tr${isHi(r) ? ' class="hi"' : ""}><td>${r.rang}</td><td class="st-team">${r.logo ? `<img src="${esc(r.logo)}" alt="" loading="lazy">` : ""}<span>${esc(r.nom)}</span></td><td>${r.joues}</td><td>${r.v}</td><td>${r.n}</td><td>${r.d}</td><td>${sign(r.diff)}</td><td><b>${r.points}</b></td></tr>`).join("")}
+      </tbody></table></div></section>`;
+  }
+  async function fillStandings(leagueId, data, p, D, E, lg) {
+    const box = document.getElementById("standings");
+    if (!box || box.dataset.done) return;
+    box.dataset.done = "1";
+    const none = (msg) => `<section class="panel"><p class="note">${esc(msg)}</p></section>`;
+    if (p.groupe?.length) { box.innerHTML = standTable(p.groupe, [D, E], "Classement du groupe", lg?.logo); return; }
+    if (Number(leagueId) === 5) { box.innerHTML = none("Pas de classement de groupe pour ce match."); return; }
+    if (!lg?.coupe && data.classement?.length) { box.innerHTML = standTable(data.classement, [D, E], lg?.nom || "Classement", lg?.logo); return; }
+    // Coupe : le championnat de chaque club
+    let all = []; try { all = (await api("/leagues", 300000)).competitions || []; } catch { /* noms sans logo */ }
+    const parts = await Promise.all([D, E].map(async (t) => {
+      const c = t.championnat;
+      if (!c) return none(`${t.name} : championnat non suivi par Duel Prono.`);
+      try {
+        const d = await api(`/league-predictions?leagueId=${c.id}`, 300000), L = all.find((x) => x.id === c.id);
+        const me = (d.classement || []).find((r) => r.rang === c.rang && r.points === c.points);
+        return d.classement?.length ? standTable(d.classement, [me], L?.nom || "Championnat", L?.logo) : none(`${t.name} : classement indisponible.`);
+      } catch { return none(`${t.name} : classement indisponible.`); }
+    }));
+    box.innerHTML = parts.join("");
+  }
+
   const rankLabel = (t) => (t.classement ? `${t.classement.rang}${t.classement.rang === 1 ? "er" : "e"} ${t.classement.groupe ? "du groupe" : "au classement"}` : "");
   async function renderDuel(leagueId, matchId) {
     setTab("duels");
@@ -805,7 +837,7 @@
         <div id="xg-note"></div>
       </section>` : ""}`;
 
-    const tabsDef = [["a", "Analyse"], ["m", "Scénarios"], ["s", "Stats"], ...(isNat ? [] : [["c", "Compos"]]), ["h", "Face-à-face"]];
+    const tabsDef = [["a", "Analyse"], ["m", "Scénarios"], ["s", "Stats"], ...(isNat ? [] : [["c", "Compos"]]), ["h", "Face-à-face"], ...(isNat && !p.groupe?.length ? [] : [["k", "Classement"]])];
     view.innerHTML = `
       <div class="back"><a href="#/ligue/${esc(leagueId)}" aria-label="Retour aux duels de ${esc(lg?.nom || "la compétition")}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><span>${esc(lg?.nom || "")}</span></div>
       <section class="match-hero" ${liveAttr(leagueId, p)}>
@@ -818,18 +850,20 @@
         ${picks(p, Number(leagueId), myPick(mine, leagueId, p.matchId))}
         <p class="note">${isLive(p.status) || Date.parse(p.date) <= Date.now() ? "Coup d'envoi donné : les pronos sont bloqués." : "Modifiable jusqu'au coup d'envoi. Ton prono compte pour le classement de l'Arène."}</p>
       </section>
-      <div class="tabs${tabsDef.length > 4 ? " t5" : ""}" role="tablist" aria-label="Sections de l'analyse" style="grid-template-columns:repeat(${tabsDef.length},minmax(0,1fr))">
+      <div class="tabs${tabsDef.length > 4 ? " t5" : ""}${tabsDef.length > 5 ? " t6" : ""}" role="tablist" aria-label="Sections de l'analyse" style="grid-template-columns:repeat(${tabsDef.length},minmax(0,1fr))">
         ${tabsDef.map(([k, l], i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-pane="${k}">${l}</button>`).join("")}
       </div>
       <div data-panel="a">${analyseTab(p, D, E, P, (data.classement || []).length)}</div>
       <div data-panel="m" hidden>${marches}</div>
       <div data-panel="s" hidden>${stats}</div>
       <div data-panel="c" hidden><section class="panel"><h2>${ico("grid")}Compositions</h2><div id="compos"><p class="note">Chargement…</p></div></section></div>
-      <div data-panel="h" hidden><section class="panel"><h2>${ico("trophy")}Derniers duels</h2><div id="h2h"><p class="note">Chargement…</p></div></section></div>`;
+      <div data-panel="h" hidden><section class="panel"><h2>${ico("trophy")}Derniers duels</h2><div id="h2h"><p class="note">Chargement…</p></div></section></div>
+      <div data-panel="k" hidden id="standings"><section class="panel"><p class="note">Chargement…</p></section></div>`;
 
     view.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => {
       view.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
       view.querySelectorAll("[data-panel]").forEach((s) => (s.hidden = s.dataset.panel !== b.dataset.pane));
+      if (b.dataset.pane === "k") fillStandings(leagueId, data, p, D, E, lg);
     }));
 
     try {

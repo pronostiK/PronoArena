@@ -83,17 +83,20 @@ export function resultsContext(verdict) {
 export function listContext(all, now = Date.now(), live = null) {
   const ms = (all?.matchs || []).filter((m) => m.poisson && Date.parse(m.date) > now - 24 * 3600000);
   const past = ms.filter((m) => Date.parse(m.date) <= now), up = ms.filter((m) => Date.parse(m.date) > now).slice(0, 120);
-  const line = (m) => `- ${when(m.date)} ${lgName(m.leagueId)} : ${m.teams.domicile.name} – ${m.teams.exterieur.name} : ${pct(m.poisson.proba1)} / ${pct(m.poisson.probaN)} / ${pct(m.poisson.proba2)}`;
+  // 15/12/2026 : avec les buts (avant : 1/N/2 seulement, le chat affirmait que Duel Prono ne propose rien sur les buts)
+  const goals = (P) => (P.probaOver25 != null ? ` ; +2,5 buts ${pct(P.probaOver25)}${P.probaBTTS != null ? `, les deux marquent ${pct(P.probaBTTS)}` : ""}` : "");
+  const line = (m) => `- ${when(m.date)} ${lgName(m.leagueId)} : ${m.teams.domicile.name} – ${m.teams.exterieur.name} : ${pct(m.poisson.proba1)} / ${pct(m.poisson.probaN)} / ${pct(m.poisson.proba2)}${goals(m.poisson)}`;
   const score = (m) => { const l = live?.[`${m.leagueId}:${m.matchId}`]; return l && l.d != null ? ` → ${l.etat === "fin" ? "score final" : "score en cours"} ${l.d}-${l.e}` : ""; };
   let out = "";
   if (past.length) out += "Matchs commencés ou joués ces dernières 24 h (probabilités publiées AVANT le match) :\n" + past.map((m) => line(m) + score(m)).join("\n") + "\n\n";
   if (!up.length) return out + "Aucun autre match à venir dans les données du site pour le moment.";
-  return out + "Matchs à venir sur Duel Prono, heure de Paris (probabilités 1 / N / 2) :\n" + up.map(line).join("\n");
+  return out + "Matchs à venir sur Duel Prono, heure de Paris (probabilités 1 / N / 2, puis plus de 2,5 buts et les deux équipes marquent) :\n" + up.map(line).join("\n");
 }
 
 export const SYSTEM = (langue) => `Tu es l'assistant de Duel Prono, un site qui publie des probabilités de matchs de football calculées par un modèle statistique, et un jeu de pronostics gratuit (l'Arène, sans mise ni gain). Tu es un vrai connaisseur du football : réponds comme un consultant passionné, précis et utile.
 Règles :
 - Réponds en ${langue === "en" ? "anglais" : "français"}, en 3 à 8 phrases courtes, avec du concret (chiffres du site, forme, absents, contexte du match). Pas de tableaux ni de titres ; le gras (**mot**) avec modération. Tutoie le joueur en français.
+- Pour chaque match, Duel Prono publie : victoire, nul, défaite (1N2), double chance, plus ou moins de 2,5 buts, les deux équipes marquent, buts attendus de chaque équipe et score le plus probable, plus les stats, la forme, les compositions, les absents et les confrontations sur la page du match. Ne dis JAMAIS que le site ne propose pas une de ces données : si elle manque ci-dessous, dis que tu ne l'as pas sous les yeux et invite à ouvrir la page du match (le chat connaît alors tout le détail).
 - Les probabilités, scores et classements de Duel Prono viennent UNIQUEMENT des DONNÉES ci-dessous : ne les modifie jamais et n'en invente pas.
 - Pour tout le reste (actualité, blessures, transferts, entraîneurs, histoire, règles, joueurs), utilise tes connaissances et, si c'est récent, la recherche web. Ne réponds « je ne sais pas » qu'en dernier recours, et propose alors ce que tu sais.
 - Explique les probabilités sans les survendre : un favori à 60 % perd ou fait nul 4 fois sur 10.

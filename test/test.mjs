@@ -603,6 +603,7 @@ console.log("\n— Arène —");
     check("Chat IA : réponse et compteur (9 restantes)", r1.success && r1.reponse === "Réponse de test." && r1.restantes === CHAT_PER_DAY - 1, JSON.stringify(r1));
     check("Chat IA : messages alternés, question sans réponse retirée", sent && sent.messages.length === 3 && sent.messages.map((m) => m.role).join() === "user,assistant,user" && sent.messages[2].content === "Qui est favori ?");
     check("Chat IA : recherche web refusée → nouvelle demande sans elle", calls400 === 1 && !sent.tools);
+    check("Chat IA : les buts (+2,5, les deux marquent) sont dans la liste des matchs, et le chat sait que le site les publie (15/12)", (/\+2,5 buts \d+ %/.test(sent.system) || /Aucun match à venir/.test(sent.system)) && /Ne dis JAMAIS que le site ne propose pas/.test(sent.system));
     check("Chat IA : les probabilités du site sont dans le contexte", /Matchs à venir sur Duel Prono|Aucun match à venir/.test(sent.system) && /Aucun conseil de mise/.test(sent.system) && sent.model === "claude-haiku-5-5");
     const L61 = await call("/league-predictions?leagueId=61", { token: s1.token }), m61 = L61.predictions?.[0];
     const rm = m61 ? await tryChat(C, { question: "Et ce match ?", leagueId: 61, matchId: m61.matchId }, s1.token) : null;
@@ -690,6 +691,15 @@ console.log("\n— Arène —");
     const { cupFame } = await import("../src/build.js"); const tm = (c) => ({ championnat: c });
     const barca = cupFame({ teams: { domicile: tm(null), exterieur: tm({ id: 140, rang: 1 }) } }), petit = cupFame({ teams: { domicile: tm(null), exterieur: tm({ id: 140, rang: 20 }) } }), deux = cupFame({ teams: { domicile: tm({ id: 141, rang: 1 }), exterieur: tm({ id: 141, rang: 18 }) } });
     check("Matchs offerts (15/12) : en coupe, Zaragoza – Barça passe avant CE Europa – Málaga et avant un match de 2e division", barca > petit && barca > deux, `${barca} / ${petit} / ${deux}`);
+  }
+  { // 15/12/2026 (revue) : compositions pour la Turquie, la Belgique et l'Écosse (SportAPI) via leur double ESPN
+    const { buildIdMap, composFor } = await import("../src/compos.js"); const D = 86400000, T0 = Date.UTC(2026, 8, 1);
+    const sp = [], es = [];
+    for (let i = 0; i < 6; i++) { sp.push([`s${i}`, "101", "102", i % 3, 1, T0 + i * 7 * D]); es.push([`e${i}`, "9001", "9002", i % 3, 1, T0 + i * 7 * D + 3600000]); }
+    const store = { [`src:sp:5@2026`]: JSON.stringify({ finished: sp }), [`src:espn:bel.1@2026`]: JSON.stringify({ finished: es }) };
+    const map = await buildIdMap({ PRONO_CACHE: { get: async (k) => store[k] || null } }, 2026);
+    const cp = { idmap: map, teams: { 9001: { xi: [["1", "Gardien", "G"]] } } };
+    check("Compos Belgique : équipe SportAPI reliée à son équipe ESPN (même jour, même score), sans mélange avec football-data", map["sp:101"] === "9001" && map["sp:102"] === "9002" && !("101" in map) && composFor(cp, "sportapi", "101")?.xi?.length === 1 && composFor(cp, "football-data", "101") === null, JSON.stringify(map));
   }
   const L = await call("/league-predictions?leagueId=61", { token: s1.token });
   const upcoming = L.predictions.filter((x) => Date.parse(x.date) > SIM.now && x.status !== "IN_PLAY").slice(0, 4);

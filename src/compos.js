@@ -29,15 +29,19 @@ export async function espnLineup(slug, id) {
 export async function buildIdMap(env, season) {
   const votes = {};
   for (const lg of Object.values(LEAGUES)) {
-    if (!lg.src.startsWith("fd:") || !lg.backup) continue;
-    const [fd, es] = await Promise.all([kvGet(env, srcKey(lg.src, season)), kvGet(env, srcKey(lg.backup, season))]);
+    // football-data → sa source de secours ESPN ; SportAPI (Turquie, Belgique, Écosse) → son double ESPN (15/12/2026),
+    // ses identifiants étant préfixés « sp: » pour ne jamais se mélanger à ceux de football-data
+    const mirror = lg.src.startsWith("fd:") ? lg.backup : lg.src.startsWith("sp:") ? (lg.espn || lg.live) : null;
+    if (!mirror || !mirror.startsWith("espn:")) continue;
+    const pre = lg.src.startsWith("sp:") ? "sp:" : "";
+    const [fd, es] = await Promise.all([kvGet(env, srcKey(lg.src, season)), kvGet(env, srcKey(mirror, season))]);
     if (!fd || !es) continue;
     const byDay = new Map();
     for (const e of es.finished) { const k = `${Math.floor(e[5] / DAY)}|${e[3]}-${e[4]}`; (byDay.get(k) || byDay.set(k, []).get(k)).push(e); }
     for (const f of fd.finished) {
       const cands = [-1, 0, 1].flatMap((dd) => byDay.get(`${Math.floor(f[5] / DAY) + dd}|${f[3]}-${f[4]}`) || []);
       for (const e of cands) {
-        for (const [a, b] of [[f[1], e[1]], [f[2], e[2]]]) { const v = (votes[a] ||= {}); v[b] = (v[b] || 0) + 1; }
+        for (const [a, b] of [[f[1], e[1]], [f[2], e[2]]]) { const v = (votes[pre + a] ||= {}); v[b] = (v[b] || 0) + 1; }
       }
     }
   }
@@ -78,8 +82,8 @@ export async function refreshOneCompo(env, index, season, now) {
     if (!k.startsWith("teams:")) continue;
     const lg = LEAGUES[k.slice(6)];
     // coupes nationales : pas de demande en plus (leurs clubs pros ont déjà la compo de leur championnat), pour ne pas retarder les autres
-    if (!lg || lg.src === "espn:uefa.nations" || lg.src.startsWith("sp:") || lg.needDomestic) continue; // pas de compositions pour les sélections ni pour SportAPI (ses identifiants ne sont pas ceux d'ESPN)
-    for (const id of ids) { const e = lg.src.startsWith("fd:") ? compos.idmap[id] : id; if (e) wanted.add(e); }
+    if (!lg || lg.src === "espn:uefa.nations" || lg.needDomestic) continue; // pas de compositions pour les sélections
+    for (const id of ids) { const e = lg.src.startsWith("fd:") ? compos.idmap[id] : lg.src.startsWith("sp:") ? compos.idmap[`sp:${id}`] : id; if (e) wanted.add(e); }
   }
 
   // Dernier match de chaque équipe, toutes sources ESPN confondues
@@ -112,8 +116,8 @@ export async function refreshOneCompo(env, index, season, now) {
 }
 
 export function composFor(compos, provider, teamId) {
-  if (!compos || provider === "sportapi") return null; // pas de composition pour SportAPI (ses identifiants ne sont pas ceux d'ESPN)
-  const id = provider === "football-data" ? compos.idmap?.[teamId] : teamId;
+  if (!compos) return null;
+  const id = provider === "football-data" ? compos.idmap?.[teamId] : provider === "sportapi" ? compos.idmap?.[`sp:${teamId}`] : teamId; // SportAPI : via son double ESPN
   const c = id && compos.teams?.[id];
   return c && !c.indisponible ? c : null;
 }

@@ -360,6 +360,18 @@ check("League Cup : premiers tours (août-septembre) non publiés, octobre à ju
   globalThis.fetch = f0;
   check("Écussons des coupes : un seul jour lu (celui du club sans écusson), puis plus aucun appel pour cette coupe", seen.filter((u) => u.includes("competition=copa-del-rey")).length === 1 && seen[0].includes("competition=copa-del-rey") && seen[0].includes("date=2026-12-16") && /0 club/.test(r1?.msg || "") && r1.rebuild === 143 && !/Coupe du Roi/.test(r2?.msg ?? r2 ?? ""), `${seen.length} appel(s) · ${r1?.msg} · ensuite : ${r2?.msg ?? r2}`);
 }
+{ // écussons des coupes : la coupe qui joue le plus tôt passe en premier (pas l'ordre des numéros : FA Cup 45 avant Coupe du Roi 143)
+  const e = makeKV(), seen = [], now = Date.UTC(2026, 11, 15, 12);
+  const mk = (name, ts) => ({ teams: { a: [name, null], b: ["Gros Club", "https://a.espncdn.com/g.png"] }, finished: [], upcoming: [["u", "a", "b", ts, "STATUS_SCHEDULED"]] });
+  for (const lg of Object.values(LEAGUES)) if (lg.src?.startsWith("espn:") && lg.sc) e.store.set(`src:${lg.src}@2026`, JSON.stringify({ teams: {}, finished: [], upcoming: [] }));
+  e.store.set(`src:${LEAGUES[45].src}@2026`, JSON.stringify(mk("Petit Anglais", Date.UTC(2027, 0, 9, 15))));
+  e.store.set(`src:${LEAGUES[143].src}@2026`, JSON.stringify(mk("Petit Espagnol", Date.UTC(2026, 11, 15, 20))));
+  const f0 = globalThis.fetch;
+  globalThis.fetch = async (u) => { seen.push(String(u)); return new Response(JSON.stringify({ matches: [] })); };
+  await refreshClubLogos(e, now);
+  globalThis.fetch = f0;
+  check("Écussons des coupes : la coupe qui joue ce soir passe avant celle qui rejoue en janvier", seen.length > 0 && seen.every((u) => u.includes("competition=copa-del-rey")), seen.map((u) => u.match(/competition=([^&]+)/)?.[1]).join(", "));
+}
 check("Prolongation : un match gagné après prolongation compte nul à la 90e", res1N2(2, 1, true) === "N" && res1N2(2, 1) === "1" && res1N2(0, 1) === "2" && res1N2(1, 1) === "N");
 
 // ---- 6. Panne football-data : bascule sur ESPN ----

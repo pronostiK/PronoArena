@@ -17,7 +17,15 @@ export const cupFillsLogos = (lg) => !!(lg?.cup && lg.sc && String(lg.src).start
 
 export async function refreshClubLogos(env, now = Date.now()) {
   if (!env.PRONO_CACHE) return null;
-  for (const [id, lg] of Object.entries(LEAGUES)) {
+  // Ordre : d'abord les coupes ESPN, celle dont le prochain match est le plus proche en premier (les écussons des matchs du soir
+  // passent avant ceux d'une coupe qui ne rejoue que dans trois semaines), puis les autres championnats dans l'ordre habituel.
+  const season = currentSeason(new Date(now)), next = {};
+  for (const [id, lg] of Object.entries(LEAGUES)) if (usesClubLogos(lg) && cupFillsLogos(lg)) {
+    const cur = await kvGet(env, srcKey(lg.src, season));
+    next[id] = Math.min(Infinity, ...(cur?.upcoming || []).map((u) => u[3]).filter((t) => t >= now - 3 * 3600e3));
+  }
+  const order = [...Object.entries(LEAGUES).filter(([id]) => id in next).sort((a, b) => next[a[0]] - next[b[0]]), ...Object.entries(LEAGUES).filter(([id]) => !(id in next))];
+  for (const [id, lg] of order) {
     if (!usesClubLogos(lg)) continue;
     if (cupFillsLogos(lg)) { const r = await refreshCupLogos(env, id, lg, now); if (r) return r; continue; }
     let rec = await kvGet(env, logoKey(id));

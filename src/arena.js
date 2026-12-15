@@ -23,7 +23,7 @@ const need = (env) => { if (!env.DB) throw new HttpError(503, "L'Arène n'est pa
 const enc = new TextEncoder();
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 const unhex = (s) => new Uint8Array(s.match(/../g).map((h) => parseInt(h, 16)));
-const sha256 = async (s) => hex(await crypto.subtle.digest("SHA-256", enc.encode(s)));
+export const sha256 = async (s) => hex(await crypto.subtle.digest("SHA-256", enc.encode(s)));
 const randomHex = (n) => hex(crypto.getRandomValues(new Uint8Array(n)));
 const sameString = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 

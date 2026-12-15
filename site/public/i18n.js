@@ -195,7 +195,7 @@
     "Enregistrer et me connecter": "Save and log in", "Lien invalide ou expiré. Demande un nouveau lien.": "Invalid or expired link. Ask for a new one.",
     "Service momentanément indisponible.": "Service temporarily unavailable.",
     // Mon espace et paramètres
-    "Mon espace": "My space", "Paramètres": "Settings", "Mon jeu": "My game", "Général": "General", "Sécurité": "Security", "Langue": "Language",
+    "Mon espace": "My space", "Tableau de bord": "Dashboard", "Tableau de bord indisponible pour le moment.": "Dashboard unavailable for now.", "Paramètres": "Settings", "Mon jeu": "My game", "Général": "General", "Sécurité": "Security", "Langue": "Language",
     "Mon bilan": "My record", "Rang semaine": "Rank this week", "Points semaine": "Points this week", "Points en jeu": "Points at stake", "Réussite": "Success rate",
     "Voir le classement": "See the ranking", "Aucun prono en cours. Choisis ton camp dans les duels.": "No pick in progress. Pick your side in the duels.",
     "Aucun match terminé pour l'instant.": "No finished match yet.", "Mon profil": "My profile", "Prénom": "First name", "Ville": "City", "Club favori": "Favourite club",

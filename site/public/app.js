@@ -1253,6 +1253,7 @@
         <button type="button" role="tab" aria-selected="${!inSettings}" data-go="">Mon jeu</button>
         <button type="button" role="tab" aria-selected="${inSettings}" data-go="general">${ico("gear")}Paramètres</button>
       </div>
+      ${me.admin ? `<a class="cta" href="#/tableau-de-bord" style="display:block;text-align:center;margin:10px 0">${ico("target")}Tableau de bord</a>` : ""}
       <div class="tabs sub" id="param-tabs" role="tablist" aria-label="Paramètres" style="grid-template-columns:repeat(2,minmax(0,1fr))" ${inSettings ? "" : "hidden"}>
         <button type="button" role="tab" aria-selected="${espaceSub === "general"}" data-go="general">Général</button>
         <button type="button" role="tab" aria-selected="${espaceSub === "securite"}" data-go="securite">${ico("shield")}Sécurité</button>
@@ -1441,7 +1442,7 @@
       <h2>10. Droit applicable</h2>
       <p>Ces conditions sont soumises au droit français. Pour toute question : ${mailto}</p>` },
     "confidentialite": { kicker: "Tes données", titre: "Confidentialité", html: `
-      <p class="maj">Dernière mise à jour : 11 novembre 2026</p>
+      <p class="maj">Dernière mise à jour : 15 décembre 2026</p>
       <h2>En bref</h2>
       <p>Duel Prono garde le strict minimum pour faire fonctionner ton compte. Pas de publicité, pas de revente, pas de pistage.</p>
       <h2>Les données enregistrées</h2>
@@ -1456,7 +1457,8 @@
       <h2>À quoi servent ces données</h2>
       <p>Uniquement à faire fonctionner ton compte et le jeu (exécution du service que tu as demandé) et à protéger le site contre les abus. Ton e-mail sert à te connecter et à te contacter au sujet de ton compte. Il ne reçoit aucune publicité.</p>
       <h2>Cookies et stockage</h2>
-      <p>Le site n'utilise aucun cookie publicitaire ni outil de mesure d'audience. Il range dans ton navigateur ta connexion (valable 90 jours), ta langue et tes réglages d'affichage. Ce stockage est indispensable au fonctionnement du compte.</p>
+      <p>Le site n'utilise aucun cookie publicitaire. Il range dans ton navigateur ta connexion (valable 90 jours), ta langue et tes réglages d'affichage. Ce stockage est indispensable au fonctionnement du compte.</p>
+      <p>Mesure d'audience anonyme : le site compte les visites par jour, le type de page ouverte et le site d'où vient le visiteur (par exemple TikTok ou Google). Pour ne compter chaque visiteur qu'une fois par jour, il range seulement la date de ta dernière visite dans ton navigateur. Aucun cookie, aucune adresse IP et aucun identifiant ne sont enregistrés : seuls des totaux par jour sont gardés, 400 jours au plus.</p>
       <h2>Qui a accès aux données</h2>
       <ul>
         <li><b>L'hébergeur</b>, Cloudflare, qui stocke les données en Europe de l'Ouest pour notre compte. Cloudflare est une société américaine : des traitements techniques peuvent avoir lieu hors de l'Union européenne, dans le cadre des garanties prévues par la réglementation.</li>
@@ -1556,7 +1558,7 @@
       <h2>10. Governing law</h2>
       <p>These terms are governed by French law. The French version is the reference version. For any question: ${mailto}</p>` },
     "confidentialite": { kicker: "Your data", titre: "Privacy", html: `
-      <p class="maj">Last updated: 11 November 2026</p>
+      <p class="maj">Last updated: 15 December 2026</p>
       <h2>In short</h2>
       <p>Duel Prono keeps the strict minimum needed to run your account. No advertising, no reselling, no tracking.</p>
       <h2>The data we store</h2>
@@ -1571,7 +1573,8 @@
       <h2>What the data is used for</h2>
       <p>Only to run your account and the game (performing the service you asked for) and to protect the site against abuse. Your email is used to log you in and to contact you about your account. It receives no advertising.</p>
       <h2>Cookies and storage</h2>
-      <p>The site uses no advertising cookies and no audience measurement tool. It stores in your browser your log-in (valid for 90 days), your language and your display settings. This storage is essential for the account to work.</p>
+      <p>The site uses no advertising cookies. It stores in your browser your log-in (valid for 90 days), your language and your display settings. This storage is essential for the account to work.</p>
+      <p>Anonymous audience measurement: the site counts visits per day, the type of page opened and the site the visitor comes from (for example TikTok or Google). To count each visitor only once a day, it stores only the date of your last visit in your browser. No cookie, no IP address and no identifier is recorded: only daily totals are kept, for 400 days at most.</p>
       <h2>Who has access to the data</h2>
       <ul>
         <li><b>The host</b>, Cloudflare, which stores the data in Western Europe on our behalf. Cloudflare is an American company: technical processing may take place outside the European Union, within the safeguards provided for by the regulations.</li>
@@ -1624,10 +1627,35 @@
   }
 
   // ---------- Navigation ----------
+  // Mesure d'audience anonyme (15/12/2026) : aucun cookie, aucune adresse, aucun identifiant. Le navigateur dit seulement
+  // s'il vient pour la 1re fois aujourd'hui (et la 1re fois tout court), d'où il vient la 1re fois (TikTok, Google…)
+  // et quel type de page il ouvre. Ce sont de simples compteurs par jour pour le tableau de bord de l'éditeur.
+  let hitRef = document.referrer || "";
+  function hit(page, ligue) {
+    try {
+      const jour = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+      const vu = store.get("dpVu"), nouveauJour = vu !== jour;
+      if (nouveauJour) store.set("dpVu", jour);
+      const utm = new URLSearchParams(location.search).get("utm_source") || "";
+      const appli = window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true;
+      const body = { page, ligue: ligue || null, nouveauJour, premiere: nouveauJour && !vu, ...(nouveauJour ? { ref: hitRef.slice(0, 200), utm: utm.slice(0, 40) } : {}), appli };
+      hitRef = "";
+      fetch(API + "/hit", { method: "POST", body: JSON.stringify(body), keepalive: true, headers: { "Content-Type": "text/plain" } }).catch(() => {});
+    } catch { /* mesure facultative */ }
+  }
+  let adminLoad = null;
+  async function renderAdmin() {
+    setTab("compte");
+    view.innerHTML = `<div class="list"><div class="skel"></div></div>`;
+    adminLoad ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "tableau.js?v=dp53"; sc.onload = ok; sc.onerror = ko; document.head.append(sc); });
+    try { await adminLoad; window.DP_TABLEAU(view, { call, esc }); } catch { adminLoad = null; errorBox("Tableau de bord indisponible pour le moment.", renderAdmin); }
+  }
   function route() {
     const h = location.hash.replace(/^#\/?/, "");
     const parts = h.split("/");
     window.scrollTo(0, 0);
+    hit(parts[0] === "duel" ? "duel" : parts[0] === "ligue" ? "ligue" : ["verdict", "arene", "compte"].includes(parts[0]) ? parts[0] : DOCS[parts[0]] ? "doc" : parts[0] ? "autre" : "duels", ["duel", "ligue"].includes(parts[0]) ? parts[1] : null);
+    if (parts[0] === "tableau-de-bord") { view.dataset.page = "doc"; return renderAdmin(); }
     // Type de page, pour la mise en page ordinateur (voir la fin de app.css)
     view.dataset.page = DOCS[parts[0]] ? "doc" : ["duel", "verdict", "arene", "compte"].includes(parts[0]) ? parts[0] : "duels";
     if (parts[0] === "duel" && parts[1] && parts[2]) return renderDuel(parts[1], decodeURIComponent(parts[2]));

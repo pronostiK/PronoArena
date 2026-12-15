@@ -701,6 +701,24 @@ console.log("\n— Arène —");
     const cp = { idmap: map, teams: { 9001: { xi: [["1", "Gardien", "G"]] } } };
     check("Compos Belgique : équipe SportAPI reliée à son équipe ESPN (même jour, même score), sans mélange avec football-data", map["sp:101"] === "9001" && map["sp:102"] === "9002" && !("101" in map) && composFor(cp, "sportapi", "101")?.xi?.length === 1 && composFor(cp, "football-data", "101") === null, JSON.stringify(map));
   }
+  { // 15/12/2026 : tableau de bord de l'éditeur (visites anonymes, comptes, pronos)
+    const { ADMIN_HASHES, sourceOf } = await import("../src/admin.js");
+    const h1 = await call("/hit", { body: { page: "duels", nouveauJour: true, premiere: true, ref: "https://www.tiktok.com/@duel" } });
+    await call("/hit", { body: { page: "duel", ligue: 61, nouveauJour: false } });
+    await call("/hit", { body: { page: "<script>", nouveauJour: true, ref: "https://www.google.fr/" } });
+    const refuse = await call("/admin/stats", { token: s1.token });
+    check("Tableau de bord : refusé à un joueur ordinaire et aux visiteurs", refuse.status === 403 && (await call("/admin/stats")).status === 401);
+    const me0 = await call("/me", { token: s1.token });
+    const hz = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("zizou")))).map((b) => b.toString(16).padStart(2, "0")).join("");
+    ADMIN_HASHES.add(hz);
+    const st = await call("/admin/stats?jours=7", { token: s1.token }), me1 = await call("/me", { token: s1.token });
+    const rows = d1.raw.prepare("SELECT cle FROM stats_jour").all().map((r) => r.cle);
+    check("Tableau de bord : visites comptées (visiteurs, nouveaux, provenance, compétition), page inconnue rangée dans « autre »", h1.status === 200 && st.totaux.visiteurs === 2 && st.totaux.nouveaux === 1 && st.totaux.vues === 3 && st.provenance.some((x) => x.nom === "tiktok") && st.provenance.some((x) => x.nom === "google") && st.competitions[0]?.nom === LEAGUES[61].name && rows.includes("page:autre") && !rows.some((k) => k.includes("<")), JSON.stringify(st.totaux));
+    check("Tableau de bord : comptes et inscriptions du jour lus dans la base, lien visible seulement pour l'éditeur", st.comptes.inscrits >= 1 && st.parJour.length === 7 && st.totaux.inscriptions >= 1 && me1.admin === true && !("admin" in me0));
+    check("Tableau de bord : provenance reconnue (TikTok, Instagram, Facebook, Google, accès direct, ?utm_source=)", sourceOf("https://vm.tiktok.com/x") === "tiktok" && sourceOf("https://l.instagram.com/") === "instagram" && sourceOf("https://m.facebook.com/") === "facebook" && sourceOf("", "") === "direct" && sourceOf("", "tiktok") === "tiktok" && sourceOf("https://duelprono.com/#/verdict") === "direct");
+    ADMIN_HASHES.delete(hz);
+    check("Tableau de bord : aucune adresse IP ni identifiant stocké avec les visites", !JSON.stringify(d1.raw.prepare("SELECT * FROM stats_jour").all()).includes("1.2.3.4"));
+  }
   const L = await call("/league-predictions?leagueId=61", { token: s1.token });
   const upcoming = L.predictions.filter((x) => Date.parse(x.date) > SIM.now && x.status !== "IN_PLAY").slice(0, 4);
   const m0 = upcoming[0];

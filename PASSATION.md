@@ -432,3 +432,10 @@ Objectif conservé : abonnement à **5 €/mois**. Aucun paiement, aucun abonnem
 - **Verdict plus rapide (15/12)** : mesuré 9,6 s au premier affichage. `buildVerdict` lit maintenant toutes les compétitions en parallèle, et /verdict garde une copie de 5 min dans le cache Cloudflare (`caches.default`, aucune écriture KV).
 - **Comptes et Arène (revue 15/12)** : inscription, connexion (pseudo, e-mail), mauvais mot de passe, mot de passe oublié (e-mail accepté par Resend), prono après le coup d'envoi refusé, prono invalide refusé : tout OK en réel. Aucun prono fait avec RevueTest.
 - **Compositions bloquées par les remplissages (15/12)** : le robot ne met plus à jour aucune composition tant qu'une source « se remplit ». L'ajout des 4 coupes et des 3e/4e divisions anglaises avait donc arrêté les compositions de TOUT le site pendant des heures. Désormais, une source discrète (`quiet`, divisions inférieures) ou la source d'une coupe nationale (`needDomestic`) en remplissage ne bloque plus rien.
+
+### 15/12/2026 — Tableau de bord de l'éditeur
+- Page `#/tableau-de-bord` (fichier séparé `site/public/tableau.js`, chargé seulement là), lien « Tableau de bord » dans Mon espace pour les administrateurs.
+- API : `POST /hit` (compteurs anonymes par jour dans la table D1 `stats_jour`, créée toute seule : vues, visiteurs du jour, nouveaux, provenance TikTok/Facebook/Google…/direct, pages, compétitions, ouvertures via l'appli ; aucune IP, aucun cookie, aucun identifiant ; effacé après 400 jours). `GET /admin/stats?jours=7|30|90` : visites + inscriptions, pronos, questions au chat par jour, comptes actifs.
+- Administrateurs : `ADMIN_HASHES` dans `src/admin.js` = empreinte SHA-256 du pseudo en minuscules (jamais le pseudo en clair dans le dépôt).
+- Page Confidentialité (FR et EN) mise à jour le 15/12 : elle disait « aucun outil de mesure d'audience », elle décrit maintenant cette mesure anonyme.
+- Lien conseillé pour les bios : duelprono.com/?utm_source=tiktok (ou facebook, instagram) pour savoir quel réseau amène les visiteurs.

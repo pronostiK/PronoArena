@@ -239,6 +239,7 @@
   const REL = { "élevée": "High", "moyenne": "Medium", "faible": "Low", "—": "—" };
   const AFTER = "Every forecast is frozen before kick-off: nothing is changed afterwards.";
   const R = [
+    [/^(\d+)(?:er|e) en (.+)$/, (m) => `${ord(m[1])} in ${m[2]}`],
     [/^⚔️ (.+) te défie !$/, (m) => `⚔️ ${m[1]} challenges you!`],
     [/^Son choix : (.+?)\. (Fais le tien|Crée ton compte)(.*)$/, (m) => `Their pick: ${m[1] === "le match nul" ? "the draw" : m[1]}. ${m[2] === "Fais le tien" ? "Make yours below: the best one wins Arena points." : "Create your free account and make your pick to take up the challenge."}`],
     [/^(.+) : championnat non suivi par Duel Prono\.$/, (m) => `${m[1]}: league not covered by Duel Prono.`],

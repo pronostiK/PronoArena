@@ -756,9 +756,9 @@
   }
 
   // En coupe nationale, « classement » est celui de la coupe (sans intérêt) : on montre la place dans le championnat du club
-  const rankLabel = (t) => {
+  const rankLabel = (t, coupe = false) => {
     const nom = t.championnat?.rang ? (leagues || []).find((l) => l.id === t.championnat.id)?.nom : "";
-    if (t.championnat) return nom ? `${t.championnat.rang}${t.championnat.rang === 1 ? "er" : "e"} en ${nom}` : "";
+    if (t.championnat || coupe) return nom ? `${t.championnat.rang}${t.championnat.rang === 1 ? "er" : "e"} en ${nom}` : "";
     return t.classement ? `${t.classement.rang}${t.classement.rang === 1 ? "er" : "e"} ${t.classement.groupe ? "du groupe" : "au classement"}` : "";
   };
   async function renderDuel(leagueId, matchId) {
@@ -876,9 +876,9 @@
     view.innerHTML = `
       <div class="back"><a href="#/ligue/${esc(leagueId)}" aria-label="Retour aux duels de ${esc(lg?.nom || "la compétition")}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><span>${esc(lg?.nom || "")}</span></div>
       <section class="match-hero" ${liveAttr(leagueId, p)}>
-        <div class="team">${crest(D, "crest crest-lg")}<b>${esc(D.name)}</b><small>${rankLabel(D)}</small></div>
+        <div class="team">${crest(D, "crest crest-lg")}<b>${esc(D.name)}</b><small>${rankLabel(D, "championnat" in D || "championnat" in E)}</small></div>
         <div class="kickoff">${isLive(p.status) ? `<span class="live">En direct</span>` : `<strong>${esc(fmtTime(p.date))}</strong>`}<span>${esc(fmtDay(p.date))}</span></div>
-        <div class="team">${crest(E, "crest crest-lg")}<b>${esc(E.name)}</b><small>${rankLabel(E)}</small></div>
+        <div class="team">${crest(E, "crest crest-lg")}<b>${esc(E.name)}</b><small>${rankLabel(E, "championnat" in D || "championnat" in E)}</small></div>
       </section>
       <section class="panel">
         <h2>${ico("target")}Ton prono</h2>
@@ -1684,7 +1684,7 @@
   async function renderAdmin() {
     setTab("compte");
     view.innerHTML = `<div class="list"><div class="skel"></div></div>`;
-    adminLoad ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "tableau.js?v=dp57"; sc.onload = ok; sc.onerror = ko; document.head.append(sc); });
+    adminLoad ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "tableau.js?v=dp58"; sc.onload = ok; sc.onerror = ko; document.head.append(sc); });
     try { await adminLoad; window.DP_TABLEAU(view, { call, esc }); } catch { adminLoad = null; errorBox("Tableau de bord indisponible pour le moment.", renderAdmin); }
   }
   function route() {

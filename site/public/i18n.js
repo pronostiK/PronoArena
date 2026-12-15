@@ -96,7 +96,7 @@
     "Le chat IA est réservé aux inscrits : inscris-toi gratuitement.": "The AI chat is for registered members: sign up for free.",
     "Le chat IA n'est pas encore ouvert.": "The AI chat is not open yet.", "Le chat IA n'est pas encore activé.": "The AI chat is not active yet.",
     "Pose ta question.": "Ask your question.", "Le chat est très demandé aujourd'hui. Reviens demain !": "The chat is very busy today. Come back tomorrow!",
-    "Le chat IA est en pause (crédit épuisé).": "The AI chat is paused (credit used up).", "Le chat IA est momentanément indisponible.": "The AI chat is temporarily unavailable.",
+    "Le chat IA est en pause (crédit épuisé).": "The AI chat is paused (credit used up).", "Le chat IA est momentanément indisponible.": "The AI chat is temporarily unavailable.", "Je n'ai pas réussi à répondre cette fois. Reformule ta question : elle ne t'a pas été décomptée.": "I couldn't answer this time. Rephrase your question: it was not counted.",
     "Tu as posé tes 10 questions du jour. Reviens demain !": "You've asked your 10 questions for today. Come back tomorrow!",
     // Navigation, pied de page
     "Connexion": "Log in", "Arène": "Arena", "À propos": "About", "Conditions d'utilisation": "Terms of use", "Confidentialité": "Privacy", "Mentions légales": "Legal notice", "Installer l'application": "Install the app",

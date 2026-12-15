@@ -590,7 +590,7 @@ console.log("\n— Arène —");
   const stored = d1.raw.prepare("SELECT * FROM joueurs").all()[0];
   // Chat IA (11/12/2026) : réservé aux inscrits, 10 questions par jour, clé absente = message clair
   {
-    const { handleChat, CHAT_PER_DAY } = await import("../src/chat.js");
+    const { handleChat, chatQuota, CHAT_PER_DAY } = await import("../src/chat.js"); const { auth } = await import("../src/arena.js");
     const req = (body, token) => new Request("https://w/chat", { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {}, body: JSON.stringify(body) });
     let sent = null;
     let calls400 = 0;
@@ -615,6 +615,18 @@ console.log("\n— Arène —");
         return new Response(JSON.stringify({ content: [{ type: "text", text: "Salah est incertain." }], stop_reason: "end_turn" }), { status: 200 }); };
       const r2 = await handleChat(C, req({ question: "Les absents de Liverpool ?" }, s1.token), t, fake2);
       check("Chat IA : pause de la recherche web reprise, puis réponse vide rattrapée sans recherche web", r2.reponse === "Salah est incertain." && seq.length === 3 && seq[1].messages.at(-1).role === "assistant" && seq[1].messages.at(-1).content[0].type === "server_tool_use" && seq[1].tools && !seq[2].tools && seq[0].max_tokens >= 4000 && seq[0].output_config?.effort === "low", JSON.stringify(seq.map((b) => [b.messages.length, !!b.tools])));
+    }
+    { // 15/12/2026 (revue) : refus de l'IA rattrapé ; réponse toujours vide = erreur claire et question non décomptée ; vieille réponse vide retirée de l'historique
+      const seq = [];
+      const refus = async (url, init) => { const b = JSON.parse(init.body); seq.push(b); return new Response(JSON.stringify(seq.length === 1 ? { content: [], stop_reason: "refusal" } : { content: [{ type: "text", text: "Voilà." }], stop_reason: "end_turn" }), { status: 200 }); };
+      const r3 = await handleChat(C, req({ question: "Qui gagne ?", historique: [{ role: "user", content: "Bonjour" }, { role: "assistant", content: "Je n'ai pas de réponse à cette question." }, { role: "user", content: "Et Lens ?" }, { role: "assistant", content: "Lens est 2e." }] }, s1.token), t, refus);
+      check("Chat IA : refus de l'IA → nouvelle demande sans recherche web", r3.reponse === "Voilà." && seq.length === 2 && !seq[1].tools);
+      check("Chat IA : ancienne réponse vide retirée de l'historique avec sa question", seq[0].messages.length === 3 && !JSON.stringify(seq[0].messages).includes("pas de réponse") && seq[0].messages[0].content === "Et Lens ?", JSON.stringify(seq[0].messages));
+      const avant = r3.restantes;
+      const vide = async () => new Response(JSON.stringify({ content: [{ type: "thinking", thinking: "" }], stop_reason: "end_turn" }), { status: 200 });
+      let err = null; try { await handleChat(C, req({ question: "Rien ?" }, s1.token), t, vide); } catch (e) { err = e; }
+      const q = await chatQuota(C, await auth(C, req({}, s1.token), t), t);
+      check("Chat IA : réponse toujours vide → erreur claire, question non décomptée", err?.status === 502 && /pas été décomptée/.test(err.message) && q.restantes === avant, JSON.stringify([err?.message, q, avant]));
     }
     { const { listContext } = await import("../src/chat.js"); const T0 = Date.UTC(2026, 11, 13, 13, 45);
       const mk = (id, iso) => ({ matchId: id, leagueId: 135, date: iso, teams: { domicile: { name: "SS Lazio" }, exterieur: { name: "AS Roma" } }, poisson: { proba1: 0.4, probaN: 0.3, proba2: 0.3 } });

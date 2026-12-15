@@ -416,3 +416,8 @@ Objectif conservé : abonnement à **5 €/mois**. Aucun paiement, aucun abonnem
 - (15/12, suite) Écussons des coupes ESPN : le robot ne lit plus 80 jours en arrière, seulement les jours où joue un club sans écusson (matchs à venir d'abord), 3 appels SportScore par passage. Statut : « N jours de match lus ».
 - (15/12, suite) Écussons des coupes : la coupe dont le prochain match est le plus proche passe en premier (avant : ordre des numéros, la FA Cup passait avant les matchs du soir de la Coupe du Roi). Nouveaux écussons → pronostics de la coupe recalculés tout de suite.
 - (15/12) Chat IA : « Je n'ai pas de réponse » = réponse sans texte (réflexion de Haiku 5.5 qui mangeait les 900 jetons, ou recherche web en pause_turn). Corrigé : 4000 jetons, effort bas, reprise des pauses, puis demande sans recherche web si toujours vide.
+
+### 15/12/2026 — Revue de solidité n° 1 : le chat IA
+- Mis en ligne (9206a15) : 4000 jetons, effort bas, reprise des pauses de la recherche web, nouvel essai sans recherche web si la réponse est vide.
+- Ajouté ensuite (branche claude/chat-solide) : un refus de l'IA (stop_reason « refusal ») déclenche aussi un essai sans recherche web ; si la réponse reste vide, le joueur voit « Je n'ai pas réussi à répondre cette fois. Reformule ta question : elle ne t'a pas été décomptée. » (erreur 502, question NON décomptée) au lieu de « Je n'ai pas de réponse à cette question. » décomptée ; une ancienne réponse « Je n'ai pas de réponse… » renvoyée dans l'historique est retirée avec sa question (elle poussait l'IA à recommencer).
+- Limite : la clé Anthropic n'est pas dans la session Claude Code, donc aucun essai réel du chat depuis ici. Vérification à faire par Kay sur le site après chaque mise en ligne.

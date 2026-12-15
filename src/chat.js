@@ -132,6 +132,8 @@ export async function handleChat(env, request, now = Date.now(), fetcher = fetch
   const hist = (Array.isArray(body.historique) ? body.historique : []).slice(-MAX_TURNS)
     .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
     .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_CHARS) }));
+  // Une ancienne réponse vide (« Je n'ai pas de réponse… ») renvoyée dans l'historique pousse l'IA à recommencer : on la retire avec sa question.
+  for (let i = hist.length - 1; i >= 0; i--) if (hist[i].role === "assistant" && /^Je n'ai pas de réponse à cette question/.test(hist[i].content)) hist.splice(i > 0 && hist[i - 1].role === "user" ? i - 1 : i, i > 0 && hist[i - 1].role === "user" ? 2 : 1);
   while (hist.length && hist[0].role !== "user") hist.shift();
   while (hist.length && hist[hist.length - 1].role === "user") hist.pop(); // question précédente restée sans réponse
   const messages = [...hist.filter((m, i, a) => i === 0 || m.role !== a[i - 1].role), { role: "user", content: question }];
@@ -161,10 +163,12 @@ export async function handleChat(env, request, now = Date.now(), fetcher = fetch
     if (!rr.ok) break;
     data = await rr.json();
   }
-  let reply = textOf(data);
-  if (!reply && tools) { const rr = await ask(messages, false); if (rr.ok) { data = await rr.json(); reply = textOf(data); } }
+  let reply = data.stop_reason === "refusal" ? "" : textOf(data);
+  if (!reply) { const rr = await ask(messages, false); if (rr.ok) { data = await rr.json(); reply = data.stop_reason === "refusal" ? "" : textOf(data); } } // vide ou refus : un essai sans recherche web
   if (data.stop_reason === "max_tokens" && reply) reply = reply.replace(/[^.!?]*$/, "").trim() || reply;
+  // Toujours vide : une erreur claire, et la question n'est pas décomptée (avant : « Je n'ai pas de réponse… », comptée).
+  if (!reply) throw new HttpError(502, "Je n'ai pas réussi à répondre cette fois. Reformule ta question : elle ne t'a pas été décomptée.");
   await bump(env.DB, mine, now); await bump(env.DB, site, now); // compté seulement si la réponse est arrivée
   const n = await used(env.DB, mine);
-  return { success: true, reponse: reply || "Je n'ai pas de réponse à cette question.", restantes: Math.max(0, CHAT_PER_DAY - n), parJour: CHAT_PER_DAY };
+  return { success: true, reponse: reply, restantes: Math.max(0, CHAT_PER_DAY - n), parJour: CHAT_PER_DAY };
 }

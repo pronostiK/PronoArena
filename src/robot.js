@@ -161,7 +161,8 @@ export async function runRobot(env, now = Date.now()) {
       try { const h = await refreshXgHist(env, now, 10 - passCalls); if (h) report.push(h); } catch (e) { report.push(`xG historique : ERREUR ${e.message}`); }
     }
   }
-  { const r = await refreshClubLogos(env, now); if (r) report.push(r); }
+  const logosRes = await refreshClubLogos(env, now); // coupes ESPN : { msg, rebuild } ; autres : texte
+  if (logosRes) report.push(logosRes.msg ?? logosRes);
   // Matchs en cours : jusqu'à 6 compétitions par passage (mises à jour éclair, légères)
   // SportAPI : un seul appel alimente toutes ses compétitions d'une saison, donc une seule place par saison
   const spSeen = new Set();
@@ -169,6 +170,7 @@ export async function runRobot(env, now = Date.now()) {
   const nUrgent = all.filter((x) => x.urgent).length;
   const due = withStarved(all.slice(0, Math.max(MAX_PER_RUN - (compoDone ? 1 : 0), Math.min(6, nUrgent))), all, index, now);
   const toRebuild = new Set();
+  if (logosRes?.rebuild) toRebuild.add(logosRes.rebuild); // nouveaux écussons de coupe : pronostics recalculés
 
   const ready = (id) => {
     const lg = LEAGUES[id];

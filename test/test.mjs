@@ -358,7 +358,7 @@ check("League Cup : premiers tours (août-septembre) non publiés, octobre à ju
   const r1 = await refreshClubLogos(e, Date.UTC(2026, 11, 15, 12));
   const r2 = await refreshClubLogos(e, Date.UTC(2026, 11, 15, 12, 10));
   globalThis.fetch = f0;
-  check("Écussons des coupes : un seul jour lu (celui du club sans écusson), puis plus aucun appel pour cette coupe", seen.filter((u) => u.includes("competition=copa-del-rey")).length === 1 && seen[0].includes("competition=copa-del-rey") && seen[0].includes("date=2026-12-16") && /0 club/.test(r1 || "") && !/Coupe du Roi/.test(r2 || ""), `${seen.length} appel(s) · ${r1} · ensuite : ${r2}`);
+  check("Écussons des coupes : un seul jour lu (celui du club sans écusson), puis plus aucun appel pour cette coupe", seen.filter((u) => u.includes("competition=copa-del-rey")).length === 1 && seen[0].includes("competition=copa-del-rey") && seen[0].includes("date=2026-12-16") && /0 club/.test(r1?.msg || "") && r1.rebuild === 143 && !/Coupe du Roi/.test(r2?.msg ?? r2 ?? ""), `${seen.length} appel(s) · ${r1?.msg} · ensuite : ${r2?.msg ?? r2}`);
 }
 check("Prolongation : un match gagné après prolongation compte nul à la 90e", res1N2(2, 1, true) === "N" && res1N2(2, 1) === "1" && res1N2(0, 1) === "2" && res1N2(1, 1) === "N");
 

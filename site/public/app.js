@@ -1684,7 +1684,7 @@
   async function renderAdmin() {
     setTab("compte");
     view.innerHTML = `<div class="list"><div class="skel"></div></div>`;
-    adminLoad ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "tableau.js?v=dp58"; sc.onload = ok; sc.onerror = ko; document.head.append(sc); });
+    adminLoad ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "tableau.js?v=dp59"; sc.onload = ok; sc.onerror = ko; document.head.append(sc); });
     try { await adminLoad; window.DP_TABLEAU(view, { call, esc }); } catch { adminLoad = null; errorBox("Tableau de bord indisponible pour le moment.", renderAdmin); }
   }
   function route() {

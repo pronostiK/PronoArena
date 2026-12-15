@@ -448,3 +448,4 @@ Objectif conservé : abonnement à **5 €/mois**. Aucun paiement, aucun abonnem
 - Tableau de bord : provenance « Défi entre amis » (`sourceOf` renvoie `defi` pour utm_source=defi).
 - Tests dans test/test.mjs (aperçu, injection, panne, adresse invalide). `test/preview.mjs` : contrôle ajouté, mais l'aperçu complet échoue déjà avant ce point sur main (vérifications périmées : classement des compétitions, 320 px sur l'accueil, Verdict, colonne des championnats) → à remettre à jour.
 - Page d'un match de coupe nationale : sous chaque club, sa place dans SON championnat (« 2e en Premier League ») au lieu du classement de la coupe, qui n'avait pas de sens (« 19e au classement »).
+- Petits téléphones (320 px) : l'accueil débordait de 35 px. Cause : la règle `.st` des tableaux de classement s'appliquait aussi au statut des cartes de match. Règle limitée à `table.st`.

@@ -777,7 +777,7 @@ a.more { color: var(--orange); }
 .st-panel h2 { display: flex; align-items: center; gap: 8px; }
 .st-lg { width: 22px; height: 22px; object-fit: contain; }
 .st-wrap { margin: 0 -6px; }
-.st { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+table.st { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 .st th { background: var(--surface); color: var(--muted); font-weight: 700; font-size: 11px; text-transform: uppercase; padding: 8px 4px; text-align: center; z-index: 1; }
 .st td { padding: 8px 4px; text-align: center; border-top: 1px solid var(--line-soft); }
 .st .st-team { text-align: left; width: 100%; }

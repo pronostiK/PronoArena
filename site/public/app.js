@@ -10,6 +10,13 @@
   if (/^(www\.duelprono\.com|(www\.)?duelprono\.fr)$/.test(location.hostname)) location.replace("https://duelprono.com" + location.pathname + location.search + location.hash);
   const API = window.PRONO_API || (location.hostname === "duelprono.com" ? "https://api.duelprono.com" : "https://prono-arena-worker.hitch-legende.workers.dev");
   const view = document.getElementById("view");
+  // « Défie un pote » (15/12/2026) : l'ami arrive par duelprono.com/defi/… → /?defi=<pseudo>&c=<1|N|2>#/duel/<ligue>/<match>
+  let defi = null;
+  try {
+    const q = new URLSearchParams(location.search), de = q.get("defi") || "", c = q.get("c") || "";
+    if (/^[\p{L}\p{N}_-]{3,16}$/u.test(de)) { defi = { de, c: ["1", "N", "2"].includes(c) ? c : "", duel: location.hash }; sessionStorage.setItem("dpDefi", JSON.stringify(defi)); }
+    else defi = JSON.parse(sessionStorage.getItem("dpDefi") || "null");
+  } catch { /* navigation privée */ }
   // Langue choisie par le visiteur (voir i18n.js) : français par défaut, anglais au choix
   const I18N = window.DP_I18N || { lang: "fr", locale: I18N.locale, t: (x) => x };
 
@@ -96,6 +103,25 @@
     };
     return `<div class="picks${locked ? " locked" : ""}" data-league="${esc(leagueId)}" data-match="${esc(p.matchId)}" role="group" aria-label="Ton pronostic">${opt("1", P.proba1, "c1", shortName(D.name), `Victoire ${D.name}`)}${opt("N", P.probaN, "cN", "Nul", "Match nul")}${opt("2", P.proba2, "c2", shortName(E.name), `Victoire ${E.name}`)}</div>`;
   }
+  // ---------- Défie un pote (15/12/2026) ----------
+  const choixNom = (c, p) => (c === "1" ? p.teams.domicile.name : c === "2" ? p.teams.exterieur.name : c === "N" ? "le match nul" : "");
+  function defiBanner(leagueId, p) {
+    if (!defi || defi.duel !== `#/duel/${leagueId}/${encodeURIComponent(p.matchId)}` || defi.de.toLowerCase() === String(session.pseudo || "").toLowerCase()) return "";
+    const pour = choixNom(defi.c, p);
+    return `<div class="defi-banner"><b>⚔️ ${esc(defi.de)} te défie !</b><span>${pour ? `Son choix : ${esc(pour)}. ` : ""}${session.token ? "Fais le tien ci-dessous : le meilleur gagne des points dans l'Arène." : "Crée ton compte gratuit et fais ton choix pour relever le défi."}</span></div>`;
+  }
+  async function shareDefi(leagueId, matchId) {
+    const p = duelIndex.get(`${leagueId}/${matchId}`);
+    if (!p) return;
+    if (!session.token) { returnTo = `#/duel/${leagueId}/${encodeURIComponent(matchId)}`; location.hash = "#/compte"; return; }
+    const mine = myPick(await getMe().catch(() => null), leagueId, matchId);
+    const url = `https://duelprono.com/defi/${encodeURIComponent(leagueId)}/${encodeURIComponent(matchId)}?de=${encodeURIComponent(session.pseudo || "")}${mine ? `&c=${mine.choix}` : ""}`;
+    const D = p.teams.domicile.name, E = p.teams.exterieur.name;
+    const text = mine ? `⚔️ ${D} – ${E} : j'ai choisi ${mine.choix === "N" ? "le match nul" : mine.choix === "1" ? D : E}. Et toi ? Fais ton choix, c'est gratuit :` : `⚔️ ${D} – ${E} : je te défie ! Fais ton choix, c'est gratuit :`;
+    try { if (navigator.share) { await navigator.share({ text, url }); return; } } catch (e) { if (e?.name === "AbortError") return; }
+    window.open(`https://wa.me/?text=${encodeURIComponent(text + " " + url)}`, "_blank", "noopener");
+    try { await navigator.clipboard.writeText(text + " " + url); toast("Lien copié : colle-le où tu veux"); } catch { /* WhatsApp déjà ouvert */ }
+  }
   async function sendPick(pick) {
     const box = [...view.querySelectorAll(".picks")].find((x) => x.dataset.league === String(pick.leagueId) && x.dataset.match === String(pick.matchId));
     if (box) box.classList.add("busy");
@@ -139,6 +165,8 @@
     // Invitation à s'inscrire depuis un match réservé : après l'inscription, on revient sur ce match
     const after = e.target.closest("[data-after]");
     if (after) returnTo = after.dataset.after;
+    const df = e.target.closest("[data-defi]");
+    if (df) { const [lg, ...id] = df.dataset.defi.split("/"); shareDefi(Number(lg), id.join("/")); return; }
     const b = e.target.closest(".pick");
     if (!b || b.disabled) return;
     const box = b.closest(".picks");
@@ -749,6 +777,7 @@
           <div class="kickoff">${isLive(p.status) ? `<span class="live">En direct</span>` : `<strong>${esc(fmtTime(p.date))}</strong>`}<span>${esc(fmtDay(p.date))}</span></div>
           <div class="team">${crest(E, "crest crest-lg")}<b>${esc(E.name)}</b></div>
         </section>
+        ${defiBanner(leagueId, p) ? `<section class="panel">${defiBanner(leagueId, p)}</section>` : ""}
         <section class="panel cta-panel lock-panel">
           <h2>${ico("shield")}Analyse réservée aux inscrits</h2>
           <p class="note">Probabilités, statistiques, compositions et face-à-face : tout est gratuit, il suffit de créer un compte. Chaque jour, 2 matchs restent offerts à tous.</p>
@@ -848,8 +877,10 @@
       </section>
       <section class="panel">
         <h2>${ico("target")}Ton prono</h2>
+        ${defiBanner(leagueId, p)}
         ${picks(p, Number(leagueId), myPick(mine, leagueId, p.matchId))}
         <p class="note">${isLive(p.status) || Date.parse(p.date) <= Date.now() ? "Coup d'envoi donné : les pronos sont bloqués." : "Modifiable jusqu'au coup d'envoi. Ton prono compte pour le classement de l'Arène."}</p>
+        ${isLive(p.status) || Date.parse(p.date) <= Date.now() ? "" : `<button type="button" class="cta defi-btn" data-defi="${esc(leagueId)}/${esc(p.matchId)}">⚔️ Défie un pote</button>`}
       </section>
       <div class="tabs${tabsDef.length > 4 ? " t5" : ""}${tabsDef.length > 5 ? " t6" : ""}" role="tablist" aria-label="Sections de l'analyse" style="grid-template-columns:repeat(${tabsDef.length},minmax(0,1fr))">
         ${tabsDef.map(([k, l], i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-pane="${k}">${l}</button>`).join("")}
@@ -1640,7 +1671,7 @@
       const appli = window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true;
       const body = { page, ligue: ligue || null, nouveauJour, premiere: nouveauJour && !vu, ...(nouveauJour ? { ref: hitRef.slice(0, 200), utm: utm.slice(0, 40) } : {}), appli };
       hitRef = "";
-      if (utm) try { history.replaceState(null, "", location.pathname + location.hash); } catch { /* adresse laissée telle quelle */ } // adresse propre après lecture
+      if (utm || location.search.includes("defi=")) try { history.replaceState(null, "", location.pathname + location.hash); } catch { /* adresse laissée telle quelle */ } // adresse propre après lecture
       fetch(API + "/hit", { method: "POST", body: JSON.stringify(body), keepalive: true, headers: { "Content-Type": "text/plain" } }).catch(() => {});
     } catch { /* mesure facultative */ }
   }
@@ -1648,7 +1679,7 @@
   async function renderAdmin() {
     setTab("compte");
     view.innerHTML = `<div class="list"><div class="skel"></div></div>`;
-    adminLoad ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "tableau.js?v=dp55"; sc.onload = ok; sc.onerror = ko; document.head.append(sc); });
+    adminLoad ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "tableau.js?v=dp56"; sc.onload = ok; sc.onerror = ko; document.head.append(sc); });
     try { await adminLoad; window.DP_TABLEAU(view, { call, esc }); } catch { adminLoad = null; errorBox("Tableau de bord indisponible pour le moment.", renderAdmin); }
   }
   function route() {

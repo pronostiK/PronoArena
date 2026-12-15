@@ -29,6 +29,7 @@ async function schema(db) {
 const PAGES = new Set(["duels", "duel", "ligue", "verdict", "arene", "compte", "doc", "autre"]);
 // Provenance : réseau social ou moteur de recherche, déduit du site d'où vient le visiteur ou du paramètre ?utm_source=
 export function sourceOf(ref, utm) {
+  if (String(utm || "").toLowerCase() === "defi") return "defi"; // lien « Défie un pote » partagé par un joueur
   const s = `${String(utm || "")} ${String(ref || "")}`.toLowerCase();
   if (!s.trim()) return "direct";
   for (const [k, re] of [["tiktok", /tiktok/], ["facebook", /facebook|fb\.|messenger/], ["instagram", /instagram/], ["google", /google\./], ["youtube", /youtube|youtu\.be/], ["x", /twitter|t\.co\b|\bx\.com/], ["whatsapp", /whatsapp|wa\.me/], ["snapchat", /snapchat/], ["bing", /bing\./]]) if (re.test(s)) return k;

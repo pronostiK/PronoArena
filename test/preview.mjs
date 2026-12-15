@@ -85,7 +85,7 @@ await shot("1-duels-visiteur");
   check("Compétitions classées par prochain match", got.length === want.length && got.every((id, i) => i === 0 || nextOf[id] >= nextOf[got[i - 1]]), got.slice(0, 5).join(" → "));
   const tags = await page.locator(".duel .lg-tag").allTextContents();
   const openCards = page.locator(".duel"), shut = page.locator(".duel-row");
-  check("Visiteur : 2 matchs offerts en tête, tous les autres en lignes compactes réservées aux inscrits", (await openCards.count()) <= 2 && (await openCards.count()) >= 1 && (await shut.count()) >= 20 && (await page.locator(".day-free").count()) === 1 && (await page.locator(".duel, .duel-row").first().evaluate((e) => e.classList.contains("duel"))) && (await shut.locator(".pick, .bar, .badges").count()) === 0, `${await openCards.count()} offert(s), ${await shut.count()} réservés`);
+  check("Visiteur : matchs offerts en tête (2, plus un remplaçant par match offert déjà commencé), tous les autres en lignes compactes réservées aux inscrits", (await openCards.count()) <= 8 && (await openCards.count()) >= 1 && (await shut.count()) >= 20 && (await page.locator(".day-free").count()) === 1 && (await page.locator(".duel, .duel-row").first().evaluate((e) => e.classList.contains("duel"))) && (await shut.locator(".pick, .bar, .badges").count()) === 0, `${await openCards.count()} offert(s), ${await shut.count()} réservés`);
     { const rowsTxt = (await shut.allTextContents()).join(" "), nb = await page.locator(".lock-banner").count(), nl = await shut.locator(".row-lock").count();
     check("Visiteur : aucun pourcentage dans une ligne réservée, une seule invitation à s'inscrire", !/%/.test(rowsTxt) && nb === 1 && nl + (await shut.locator(".st .live, .st .tag").count()) === (await shut.count()), `${nb} invitation(s), ${nl} cadenas (les autres : en direct)`); }
   const rowH = await shut.evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().height)));
@@ -163,7 +163,7 @@ await page.locator(".duel:has(.pick[aria-pressed='true']) .more").first().click(
 check("Analyse : mon prono affiché", (await page.locator(".pick[aria-pressed='true']").count()) === 1);
 { const back = await page.locator(".back a").getAttribute("href"); await page.click(".back a"); await page.waitForSelector(".duel, .duel-row");
   check("Retour depuis l'analyse : on revient à la compétition du match", /^#\/ligue\/\d+$/.test(back) && (await page.evaluate(() => location.hash)) === back && (await page.locator(".rail .chip-logo[aria-pressed='true']").count()) === 1);
-  await page.click(".brand"); await page.waitForSelector(".lg-tag");
+  await page.click(".brand"); await page.waitForSelector(".rail .chip-all[aria-pressed='true']"); await page.waitForSelector(".duel, .duel-row");
   check("Le logo du site ramène à l'accueil « Tout »", (await page.locator(".rail .chip-all").getAttribute("aria-pressed")) === "true");
   await page.goBack(); await page.waitForSelector(".duel, .duel-row"); await page.locator(".duel:has(.pick[aria-pressed='true']) .more").first().click(); await page.waitForSelector(".match-hero"); await page.waitForTimeout(300); }
 { const mt = await page.locator("[data-panel='m']").textContent();
@@ -310,6 +310,17 @@ SIM.now += 61000; await page.click(".tabbar a[data-tab='arene']"); await page.wa
 await page.click("#account"); await page.waitForSelector(".me-hero"); await wide("espace");
 await page.click("#espace-tabs [data-go='general']"); await page.waitForSelector("#f-profile"); await wide("parametres-general");
 await page.click("#param-tabs [data-go='securite']"); await page.waitForSelector("#logout"); await wide("parametres-securite");
+// Défie un pote : l'ami arrive avec ?defi=… sur la page du match → bandeau ; bouton de partage sous « Ton prono »
+{ const L = await ask("/league-predictions?leagueId=61", { token: pc.token }); const m = L.predictions.find((x) => Date.parse(x.date) > SIM.now);
+  if (m) { const h = `#/duel/61/${encodeURIComponent(m.matchId)}`;
+    for (const [w, ht, nom] of [[390, 844, "telephone"], [1440, 900, "pc"]]) {
+      await page.setViewportSize({ width: w, height: ht }); await page.evaluate(() => sessionStorage.clear());
+      await page.goto(`http://localhost:8787/?defi=Zizou&c=1${h}`); await page.waitForSelector(".match-hero");
+      const ok = await page.evaluate(() => ({ b: document.querySelector(".defi-banner")?.textContent || "", btn: !!document.querySelector("[data-defi]"), addr: location.search }));
+      check(`Défie un pote (${nom}) : bandeau du défi + bouton de partage, adresse nettoyée`, ok.b.includes("Zizou te défie") && ok.b.includes("Son choix") && ok.btn && ok.addr === "", JSON.stringify(ok));
+      check(`Défie un pote (${nom}) : pas de débordement`, (await page.evaluate(() => document.documentElement.scrollWidth)) <= w);
+      await page.locator(".defi-banner").scrollIntoViewIfNeeded(); await page.screenshot({ path: `${OUT}/defi-${nom}.png` }); }
+    await page.setViewportSize({ width: 1440, height: 900 }); } }
 await page.goto("http://localhost:8787/#/confidentialite"); await page.waitForSelector(".doc"); await wide("confidentialite");
 await page.goto("http://localhost:8787/#/compte/securite"); await page.waitForSelector("#logout"); await page.click("#logout"); await page.waitForSelector(".duel, .duel-row"); await page.click("#account"); await page.waitForSelector("#f-login"); await wide("connexion");
 // ---- Version anglaise : on refait un tour complet et on cherche le moindre mot français resté à l'écran ----

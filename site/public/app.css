@@ -787,3 +787,8 @@ a.more { color: var(--orange); }
 .st tr.hi td { background: #3a2312; color: var(--text); font-weight: 700; }
 .st tr.hi td:first-child { box-shadow: inset 3px 0 0 var(--orange); }
 @media (min-width: 1000px) { .st { font-size: 14px; } .st td.st-team span { max-width: 280px; } }
+
+/* ===== DÉFIE UN POTE (15/12/2026) ===== */
+.defi-btn { width: 100%; margin-top: 12px; background: var(--bg-2, #1a1d24); color: var(--orange); border: 2px solid var(--orange); }
+.defi-banner { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--orange); background: rgba(255, 138, 0, .1); font-size: 14px; line-height: 1.45; }
+.defi-banner b { color: var(--orange); font-size: 15px; }

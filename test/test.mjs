@@ -716,6 +716,20 @@ console.log("\n— Arène —");
     check("Tableau de bord : visites comptées (visiteurs, nouveaux, provenance, compétition), page inconnue rangée dans « autre »", h1.status === 200 && st.totaux.visiteurs === 2 && st.totaux.nouveaux === 1 && st.totaux.vues === 3 && st.provenance.some((x) => x.nom === "tiktok") && st.provenance.some((x) => x.nom === "google") && st.competitions[0]?.nom === LEAGUES[61].name && rows.includes("page:autre") && !rows.some((k) => k.includes("<")), JSON.stringify(st.totaux));
     check("Tableau de bord : comptes et inscriptions du jour lus dans la base, lien visible seulement pour l'éditeur", st.comptes.inscrits >= 1 && st.parJour.length === 7 && st.totaux.inscriptions >= 1 && me1.admin === true && !("admin" in me0));
     check("Tableau de bord : provenance reconnue (TikTok, Instagram, Facebook, Google, accès direct, ?utm_source=)", sourceOf("https://vm.tiktok.com/x") === "tiktok" && sourceOf("https://l.instagram.com/") === "instagram" && sourceOf("https://m.facebook.com/") === "facebook" && sourceOf("", "") === "direct" && sourceOf("", "tiktok") === "tiktok" && sourceOf("https://duelprono.com/#/verdict") === "direct");
+    check("Défie un pote : un lien de défi compte comme « Défi entre amis » dans le tableau de bord", sourceOf("https://wa.me/", "defi") === "defi");
+    {
+      const { defiPage } = await import("../site/worker.js");
+      const fakeFetch = async () => new Response(JSON.stringify({ predictions: [{ matchId: 401938086, teams: { domicile: { name: "Real Zaragoza" }, exterieur: { name: "Barcelona" } } }] }));
+      const r = await defiPage(new URL("https://duelprono.com/defi/143/401938086?de=Laviator&c=2"), fakeFetch);
+      const h = await r.text();
+      check("Défie un pote : l'aperçu WhatsApp nomme le match, l'ami et son choix", h.includes('og:title" content="⚔️ Real Zaragoza – Barcelona : Laviator te défie !"') && h.includes("Son choix : Barcelona."));
+      check("Défie un pote : la page envoie sur le bon match avec le défi", h.includes('"/?utm_source=defi&defi=Laviator&c=2#/duel/143/401938086"'));
+      const bad = await (await defiPage(new URL('https://duelprono.com/defi/143/401938086?de=<script>&c=9'), fakeFetch)).text();
+      check("Défie un pote : pseudo ou choix piégé ignoré (aucun code injecté)", !bad.includes("<script>&") && !bad.includes("defi=%3Cscript") && bad.includes("#/duel/143/401938086"));
+      const down = await (await defiPage(new URL("https://duelprono.com/defi/143/999?de=Laviator"), async () => { throw new Error("panne"); })).text();
+      check("Défie un pote : moteur injoignable → aperçu générique, lien toujours valable", down.includes("Laviator te défie sur Duel Prono") && down.includes("#/duel/143/999"));
+      check("Défie un pote : adresse /defi/ invalide → refusée", (await defiPage(new URL("https://duelprono.com/defi/abc"), fakeFetch)) === null);
+    }
     ADMIN_HASHES.delete(hz);
     check("Tableau de bord : aucune adresse IP ni identifiant stocké avec les visites", !JSON.stringify(d1.raw.prepare("SELECT * FROM stats_jour").all()).includes("1.2.3.4"));
   }

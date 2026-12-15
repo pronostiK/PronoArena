@@ -11,5 +11,7 @@
     { "pattern": "www.duelprono.fr", "custom_domain": true }
   ],
   "workers_dev": true,
-  "assets": { "directory": "./public" }
+  // « Défie un pote » : seul /defi/* passe par worker.js (aperçu WhatsApp), tout le reste reste des fichiers statiques
+  "main": "worker.js",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/defi/*"] }
 }

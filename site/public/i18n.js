@@ -195,7 +195,7 @@
     "Enregistrer et me connecter": "Save and log in", "Lien invalide ou expiré. Demande un nouveau lien.": "Invalid or expired link. Ask for a new one.",
     "Service momentanément indisponible.": "Service temporarily unavailable.",
     // Mon espace et paramètres
-    "Mon espace": "My space", "Tableau de bord": "Dashboard", "Tableau de bord indisponible pour le moment.": "Dashboard unavailable for now.", "Paramètres": "Settings", "Mon jeu": "My game", "Général": "General", "Sécurité": "Security", "Langue": "Language",
+    "Mon espace": "My space", "Tableau de bord": "Dashboard", "Tableau de bord indisponible pour le moment.": "Dashboard unavailable for now.", "⚔️ Défie un pote": "⚔️ Challenge a friend", "le match nul": "the draw", "Lien copié : colle-le où tu veux": "Link copied: paste it anywhere", "Fais le tien ci-dessous : le meilleur gagne des points dans l'Arène.": "Make yours below: the best one wins Arena points.", "Crée ton compte gratuit et fais ton choix pour relever le défi.": "Create your free account and make your pick to take up the challenge.", "Paramètres": "Settings", "Mon jeu": "My game", "Général": "General", "Sécurité": "Security", "Langue": "Language",
     "Mon bilan": "My record", "Rang semaine": "Rank this week", "Points semaine": "Points this week", "Points en jeu": "Points at stake", "Réussite": "Success rate",
     "Voir le classement": "See the ranking", "Aucun prono en cours. Choisis ton camp dans les duels.": "No pick in progress. Pick your side in the duels.",
     "Aucun match terminé pour l'instant.": "No finished match yet.", "Mon profil": "My profile", "Prénom": "First name", "Ville": "City", "Club favori": "Favourite club",
@@ -239,6 +239,8 @@
   const REL = { "élevée": "High", "moyenne": "Medium", "faible": "Low", "—": "—" };
   const AFTER = "Every forecast is frozen before kick-off: nothing is changed afterwards.";
   const R = [
+    [/^⚔️ (.+) te défie !$/, (m) => `⚔️ ${m[1]} challenges you!`],
+    [/^Son choix : (.+?)\. (Fais le tien|Crée ton compte)(.*)$/, (m) => `Their pick: ${m[1] === "le match nul" ? "the draw" : m[1]}. ${m[2] === "Fais le tien" ? "Make yours below: the best one wins Arena points." : "Create your free account and make your pick to take up the challenge."}`],
     [/^(.+) : championnat non suivi par Duel Prono\.$/, (m) => `${m[1]}: league not covered by Duel Prono.`],
     [/^(.+) : classement indisponible\.$/, (m) => `${m[1]}: table unavailable.`],
     [/^(\d+) questions restantes aujourd'hui$/, (m) => `${m[1]} questions left today`],

@@ -4,7 +4,7 @@ window.DP_TABLEAU = function (view, { call, esc }) {
   let jours = 30, onglet = "kit";
   const nf = (n) => (n == null ? "—" : Number(n).toLocaleString("fr-FR"));
   const cell = (label, value, hint) => `<div class="cell"><small>${esc(label)}</small><b>${value}</b>${hint ? `<small>${esc(hint)}</small>` : ""}</div>`;
-  const SRC = { tiktok: "TikTok", facebook: "Facebook", instagram: "Instagram", google: "Google", youtube: "YouTube", x: "X (Twitter)", whatsapp: "WhatsApp", snapchat: "Snapchat", bing: "Bing", direct: "Accès direct ou favori", autre: "Autre site" };
+  const SRC = { tiktok: "TikTok", facebook: "Facebook", instagram: "Instagram", google: "Google", youtube: "YouTube", x: "X (Twitter)", whatsapp: "WhatsApp", defi: "Défi entre amis", snapchat: "Snapchat", bing: "Bing", direct: "Accès direct ou favori", autre: "Autre site" };
   const PAGE = { duels: "Accueil (duels)", duel: "Page d'un match", ligue: "Page d'une compétition", verdict: "Verdict", arene: "Arène", compte: "Compte", doc: "Pages d'information", autre: "Autre" };
   const short = (j) => j.slice(8, 10) + "/" + j.slice(5, 7);
 

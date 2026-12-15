@@ -10,7 +10,10 @@ import { nameSim, nameTokens } from "./live.js";
 
 const DAY = 86400000, PER_TICK = 3, SCAN_DAYS = 80, REDO_MS = 45 * DAY;
 export const logoKey = (id) => `clublogos:${id}`;
-export const usesClubLogos = (lg) => !!((lg && (lg.sc || lg.logosc)) && !lg.national && String(lg.src).startsWith("sp:"));
+export const usesClubLogos = (lg) => !!((lg && (lg.sc || lg.logosc)) && !lg.national && (String(lg.src).startsWith("sp:") || cupFillsLogos(lg)));
+// Coupes nationales ESPN (15/12/2026) : ESPN n'a pas d'écusson pour les petits clubs (3e-5e division). On complète club par club
+// (pas « tout ou rien » : les autres clubs ont déjà leur écusson ESPN ; un club introuvable garde ses initiales).
+export const cupFillsLogos = (lg) => !!(lg?.cup && lg.sc && String(lg.src).startsWith("espn:"));
 
 export async function refreshClubLogos(env, now = Date.now()) {
   if (!env.PRONO_CACHE) return null;
@@ -67,6 +70,13 @@ export function clubLogo(map, rawName) {
 // Tout logo qui n'est pas une adresse http(s) est retiré (le navigateur ne le trouverait pas) pour laisser place aux logos SportScore.
 export function dropBareLogos(teams) {
   for (const t of Object.values(teams || {})) if (t[1] && !/^https?:\/\//.test(t[1])) t[1] = null;
+}
+
+// teams : { id: [nom, logo] } ; seulement les clubs sans écusson, un par un. Renvoie le nombre d'écussons ajoutés.
+export function fillClubLogos(teams, map) {
+  let n = 0;
+  for (const t of Object.values(teams || {})) if (!t[1]) { const u = clubLogo(map, t[0]); if (u) { t[1] = u; n++; } }
+  return n;
 }
 
 // teams : { id: [nom, logo] } ; tout ou rien : rien n'est modifié si un seul club manque.

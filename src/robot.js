@@ -11,7 +11,7 @@ import { gradePicks, cleanArena, sourcesToGrade } from "./arena.js";
 import { refreshXg } from "./xg.js";
 import { refreshXgBz, passCalls } from "./xgbz.js";
 import { refreshAbsents, bzPaused } from "./absents.js";
-import { refreshClubLogos, usesClubLogos, logoKey, clubLogo } from "./clublogos.js";
+import { refreshClubLogos, usesClubLogos, logoKey, clubLogo, cupFillsLogos } from "./clublogos.js";
 import { refreshSeed } from "./nations.js";
 import { refreshH2HStats, h2hStatsStatus } from "./h2hstats.js";
 import { refreshCorners, cornersStatus, liaisonComplete, LIAISON_STRICTE } from "./corners.js";
@@ -333,7 +333,7 @@ export async function robotStatus(env, now = Date.now()) {
   for (const [id, lg] of Object.entries(LEAGUES)) {
     if (!usesClubLogos(lg)) continue;
     const [rec, cur] = [await kvGet(env, logoKey(id)), await kvGet(env, srcKey(lg.src, season))];
-    const noms = [...new Set(Object.values(cur?.teams || {}).map((t) => t[0]))];
+    const noms = [...new Set(Object.values(cur?.teams || {}).filter((t) => !cupFillsLogos(lg) || !t[1]).map((t) => t[0]))]; // coupes ESPN : seulement les clubs sans écusson ESPN
     const manquants = noms.filter((n) => !clubLogo(rec?.m, n));
     logos[lg.name] = { clubsConnus: noms.length, clubsSportScore: Object.keys(rec?.m || {}).length, jours: rec ? `${rec.n}/80${rec.done ? " (terminé)" : ""}` : "pas commencé", manquants, noms_sportscore: Object.keys(rec?.m || {}) };
   }

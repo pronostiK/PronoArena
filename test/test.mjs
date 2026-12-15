@@ -9,7 +9,7 @@ import { calculate_poisson_match, buildModel, calculate_match_prediction, teamSt
 import { weekOf, pointsFor } from "../src/arena.js";
 import { nationName, nationsPredict, fitLambdas, applyResults } from "../src/nations.js";
 import SEED from "../src/nations-seed.js";
-import { dropBareLogos, applyClubLogos, clubLogo } from "../src/clublogos.js";
+import { dropBareLogos, applyClubLogos, clubLogo, fillClubLogos, usesClubLogos } from "../src/clublogos.js";
 import { keyPoints } from "../src/keypoints.js";
 import { LIAISON_STRICTE as LIAISON_PROD, _setLiaisonStricte } from "../src/corners.js";
 // Le monde simulé a des noms fictifs (« Équipe 12 », « Club 12 ») absents de la vraie table : la mécanique des corners
@@ -343,6 +343,11 @@ for (const [id, code, src, nom] of [[143, "cdr", "espn:esp.copa_del_rey", "Coupe
   if (fav) { const proClubHome = !am.has(fav.teams.domicile.id); check(`${nom} : le club pro est favori contre un petit club`, proClubHome ? fav.poisson.proba1 > fav.poisson.proba2 : fav.poisson.proba2 > fav.poisson.proba1, `${fav.teams.domicile.name} – ${fav.teams.exterieur.name} : ${(fav.poisson.proba1 * 100).toFixed(0)} / ${(fav.poisson.proba2 * 100).toFixed(0)}`); }
 }
 check("League Cup : premiers tours (août-septembre) non publiés, octobre à juin publiés", !cupRoundOpen(LEAGUES[48], Date.UTC(2026, 7, 26)) && !cupRoundOpen(LEAGUES[48], Date.UTC(2026, 8, 23)) && cupRoundOpen(LEAGUES[48], Date.UTC(2026, 11, 16)) && cupRoundOpen(LEAGUES[48], Date.UTC(2027, 1, 4)) && cupRoundOpen(LEAGUES[45], Date.UTC(2026, 7, 26)));
+{ // écussons des petits clubs (SportScore) : seulement ceux sans écusson ESPN, un par un ; un club introuvable garde ses initiales
+  const T = { 1: ["Antequera CF", null], 2: ["Villarreal", "https://a.espncdn.com/v.png"], 3: ["Club Inconnu", null] };
+  const n = fillClubLogos(T, { Antequera: "https://img.thesports.com/ant.png", Villarreal: "https://img.thesports.com/vil.png" });
+  check("Coupes nationales : écussons des petits clubs ajoutés un par un, ESPN jamais remplacé", n === 1 && T[1][1] === "https://img.thesports.com/ant.png" && T[2][1] === "https://a.espncdn.com/v.png" && T[3][1] === null && usesClubLogos(LEAGUES[143]) && usesClubLogos(LEAGUES[45]) && !usesClubLogos(LEAGUES[48]) && !usesClubLogos(LEAGUES[61]));
+}
 check("Prolongation : un match gagné après prolongation compte nul à la 90e", res1N2(2, 1, true) === "N" && res1N2(2, 1) === "1" && res1N2(0, 1) === "2" && res1N2(1, 1) === "N");
 
 // ---- 6. Panne football-data : bascule sur ESPN ----

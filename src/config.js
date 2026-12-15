@@ -101,9 +101,10 @@ export const LEAGUES = {
   // identifiants ESPN), moyenne de buts fixe (cupAvg), niveau des clubs sans championnat suivi (unknownCoef), probabilités rapprochées
   // de 15 % d'une issue neutre (cupShrink : sans cela, favoris annoncés à 81 % pour 73 % de victoires). Un match n'est publié que
   // si au moins un des deux clubs a un championnat suivi (needDomestic) : entre deux petits clubs, le moteur ne fait pas mieux qu'au hasard.
-  143: { name: "Coupe du Roi", logo: logo(80), country: "Espagne", src: "espn:esp.copa_del_rey", cup: true, domestic: ["espn:esp.1", "espn:esp.2"], unknownCoef: 0.35, cupAvg: [1.4, 1.15], cupShrink: 0.15, needDomestic: true },
-  137: { name: "Coupe d'Italie", logo: logo(2192), country: "Italie", src: "espn:ita.coppa_italia", cup: true, domestic: ["espn:ita.1", "espn:ita.2"], unknownCoef: 0.25, cupAvg: [1.4, 1.15], cupShrink: 0.15, needDomestic: true },
-  45: { name: "FA Cup", logo: logo(40), country: "Angleterre", src: "espn:eng.fa", cup: true, domestic: ["espn:eng.1", "espn:eng.2", "espn:eng.3", "espn:eng.4"], unknownCoef: 0.25, cupAvg: [1.4, 1.15], cupShrink: 0.15, needDomestic: true },
+  143: { name: "Coupe du Roi", logo: logo(80), country: "Espagne", src: "espn:esp.copa_del_rey", sc: "copa-del-rey", cup: true, domestic: ["espn:esp.1", "espn:esp.2"], unknownCoef: 0.35, cupAvg: [1.4, 1.15], cupShrink: 0.15, needDomestic: true },
+  137: { name: "Coupe d'Italie", logo: logo(2192), country: "Italie", src: "espn:ita.coppa_italia", sc: "coppa-italia", cup: true, domestic: ["espn:ita.1", "espn:ita.2"], unknownCoef: 0.25, cupAvg: [1.4, 1.15], cupShrink: 0.15, needDomestic: true },
+  45: { name: "FA Cup", logo: logo(40), country: "Angleterre", src: "espn:eng.fa", sc: "fa-cup", cup: true, domestic: ["espn:eng.1", "espn:eng.2", "espn:eng.3", "espn:eng.4"], unknownCoef: 0.25, cupAvg: [1.4, 1.15], cupShrink: 0.15, needDomestic: true },
+  // Coupes nationales : écussons des petits clubs absents chez ESPN, pris chez SportScore (sc), club par club (clublogos.js)
   // League Cup (15/12/2026) : mêmes réglages que la FA Cup. Les premiers tours (août-septembre) ne sont pas publiés (cupFromMonth) :
   // en début de saison, les championnats ont trop peu de matchs et le moteur fait moins bien qu'au hasard (Brier 0,674 contre 0,637).
   // D'octobre à la finale : Brier 0,5736 contre 0,6055 (43 matchs, 2024-25 à 2026-27).

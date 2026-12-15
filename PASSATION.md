@@ -408,3 +408,8 @@ Objectif conservé : abonnement à **5 €/mois**. Aucun paiement, aucun abonnem
 - Matchs entre deux petits clubs sans championnat suivi : jamais publiés.
 - FA Cup : rien avant le 3e tour (8-11 janvier).
 - Prochaine demande de Kay : tableau de bord privé (visiteurs, inscrits, pronos joués, compétitions les plus vues). Kay veut aussi de l'aide pour la communication.
+
+## 15/12/2026 (suite) — League Cup et écussons des petits clubs (branche claude/league-cup)
+- League Cup (48, ESPN eng.league_cup) : réglages FA Cup ; premiers tours août-septembre jamais publiés (cupFromMonth: 10), car le moteur y fait moins bien que le hasard. Octobre → finale : Brier 0,5736 contre 0,6055 (43 matchs). Échantillon petit : à surveiller dans le Verdict.
+- Écussons : ESPN n'en a pas pour les petits clubs de coupe (Antequera, Zamora, Arosa…). Coupe du Roi, Coupe d'Italie et FA Cup les prennent chez SportScore (sc), club par club, sans jamais remplacer un écusson ESPN (fillClubLogos). Un club introuvable garde ses initiales. Pas de slug SportScore trouvé pour la League Cup (ses clubs ont tous un écusson ESPN).
+- Test Compositions Ligue 2 : jusqu'à 12 h simulées de plus si besoin (chaque nouvelle source décale le remplissage du simulateur).

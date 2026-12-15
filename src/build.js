@@ -15,7 +15,7 @@ import { keyPoints } from "./keypoints.js";
 import { COMPOS_KEY } from "./compos.js";
 import { cupEloFor, seedFor, eloKey } from "./elo-cup.js";
 import { flagTeams, flagUrl } from "./flags.js";
-import { usesClubLogos, logoKey, applyClubLogos, clubLogo, dropBareLogos } from "./clublogos.js";
+import { usesClubLogos, logoKey, applyClubLogos, clubLogo, dropBareLogos, cupFillsLogos, fillClubLogos } from "./clublogos.js";
 
 const r3 = (x) => Math.round(x * 1000) / 1000;
 export const predsKey = (leagueId, season) => `preds:${leagueId}@${season}`;
@@ -142,6 +142,7 @@ export async function buildLeague(env, leagueId, season, now = Date.now(), index
   if (provider === "sp") { dropBareLogos(cur.teams); if (prev) dropBareLogos(prev.teams); } // noms de fichier SportAPI déjà enregistrés : ce ne sont pas des logos
   if (lg.national && provider === "sp") { flagTeams(cur.teams); if (prev) flagTeams(prev.teams); } // pas de logos chez SportAPI : drapeaux
   if (usesClubLogos(lg) && provider === "sp") { const lr = await kvGet(env, logoKey(leagueId)); if (lr?.m && applyClubLogos(cur.teams, lr.m) && prev) applyClubLogos(prev.teams, lr.m); } // logos des clubs via SportScore, tout ou rien
+  if (cupFillsLogos(lg) && provider === "espn") { const lr = await kvGet(env, logoKey(leagueId)); if (lr?.m) fillClubLogos(cur.teams, lr.m); } // coupes ESPN : écussons des petits clubs
 
   const finishedCur = toFinished(cur);
   const finishedAll = prev ? [...toFinished(prev), ...finishedCur] : finishedCur;

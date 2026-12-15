@@ -52,6 +52,12 @@ export const ABS_LEAGUES = {
   2: { cup: true, names: ["champions league", "uefa champions league"] },
   3: { cup: true, names: ["europa league", "uefa europa league"] },
   848: { cup: true, names: ["conference league", "uefa conference league", "uefa europa conference league"] },
+  // Coupes nationales (15/12/2026) : noms Bzzoiro non vérifiés d'ici (pas de clé Bzzoiro dans la session) ; si la coupe
+  // est introuvable, /status l'indique (« introuvable ») et rien ne s'affiche — jamais de faux absents.
+  143: { cup: true, names: ["copa del rey", "copa del rey spain"] },
+  137: { cup: true, names: ["coppa italia"] },
+  45: { cup: true, names: ["fa cup", "emirates fa cup", "the fa cup"] },
+  48: { cup: true, names: ["efl cup", "carabao cup", "league cup", "english league cup"] },
 };
 
 const STATUS = { injured: "B", doubtful: "I", suspended: "S" }; // B = blessé, I = incertain, S = suspendu

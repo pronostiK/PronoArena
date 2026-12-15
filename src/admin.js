@@ -10,7 +10,7 @@ import { HttpError, sha256 } from "./arena.js";
 import { LEAGUES } from "./config.js";
 
 // Empreintes des pseudos administrateurs (sha256 du pseudo en minuscules)
-export const ADMIN_HASHES = new Set([]);
+export const ADMIN_HASHES = new Set(["f0f4c97e9053b24b871477661614831a5ca1cbe75412baf5f36e231c56d3bd9a"]);
 export const isAdmin = async (user) => !!user && ADMIN_HASHES.has(await sha256(String(user.pseudo || "").toLowerCase()));
 
 const DAY = 86400000;

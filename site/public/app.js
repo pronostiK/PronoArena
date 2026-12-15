@@ -1640,6 +1640,7 @@
       const appli = window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true;
       const body = { page, ligue: ligue || null, nouveauJour, premiere: nouveauJour && !vu, ...(nouveauJour ? { ref: hitRef.slice(0, 200), utm: utm.slice(0, 40) } : {}), appli };
       hitRef = "";
+      if (utm) try { history.replaceState(null, "", location.pathname + location.hash); } catch { /* adresse laissée telle quelle */ } // adresse propre après lecture
       fetch(API + "/hit", { method: "POST", body: JSON.stringify(body), keepalive: true, headers: { "Content-Type": "text/plain" } }).catch(() => {});
     } catch { /* mesure facultative */ }
   }
@@ -1647,7 +1648,7 @@
   async function renderAdmin() {
     setTab("compte");
     view.innerHTML = `<div class="list"><div class="skel"></div></div>`;
-    adminLoad ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "tableau.js?v=dp53"; sc.onload = ok; sc.onerror = ko; document.head.append(sc); });
+    adminLoad ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "tableau.js?v=dp54"; sc.onload = ok; sc.onerror = ko; document.head.append(sc); });
     try { await adminLoad; window.DP_TABLEAU(view, { call, esc }); } catch { adminLoad = null; errorBox("Tableau de bord indisponible pour le moment.", renderAdmin); }
   }
   function route() {

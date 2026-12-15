@@ -438,4 +438,4 @@ Objectif conservé : abonnement à **5 €/mois**. Aucun paiement, aucun abonnem
 - API : `POST /hit` (compteurs anonymes par jour dans la table D1 `stats_jour`, créée toute seule : vues, visiteurs du jour, nouveaux, provenance TikTok/Facebook/Google…/direct, pages, compétitions, ouvertures via l'appli ; aucune IP, aucun cookie, aucun identifiant ; effacé après 400 jours). `GET /admin/stats?jours=7|30|90` : visites + inscriptions, pronos, questions au chat par jour, comptes actifs.
 - Administrateurs : `ADMIN_HASHES` dans `src/admin.js` = empreinte SHA-256 du pseudo en minuscules (jamais le pseudo en clair dans le dépôt).
 - Page Confidentialité (FR et EN) mise à jour le 15/12 : elle disait « aucun outil de mesure d'audience », elle décrit maintenant cette mesure anonyme.
-- Lien conseillé pour les bios : duelprono.com/?utm_source=tiktok (ou facebook, instagram) pour savoir quel réseau amène les visiteurs.
+- Liens courts pour les bios (fichier `site/public/_redirects`) : duelprono.com/tiktok, /insta, /fb, /yt → accueil avec ?utm_source=…, que le site retire ensuite de la barre d'adresse. TikTok : lien cliquable seulement avec un compte Entreprise ou 1 000 abonnés.

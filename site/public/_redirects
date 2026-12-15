@@ -1,0 +1,6 @@
+# Liens courts pour les bios des réseaux (15/12/2026) : duelprono.com/tiktok, /insta, /fb, /yt
+# Ils mènent à l'accueil avec ?utm_source=… pour que le tableau de bord sache d'où vient le visiteur.
+/tiktok /?utm_source=tiktok 302
+/insta /?utm_source=instagram 302
+/fb /?utm_source=facebook 302
+/yt /?utm_source=youtube 302

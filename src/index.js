@@ -169,8 +169,14 @@ export default {
         const lid = q("leagueId") || "all";
         const ids = lid === "all" ? Object.keys(LEAGUES).map(Number) : [parseInt(lid)];
         const days = Math.min(120, Math.max(1, parseInt(q("days")) || 30));
+        // 15/12/2026 : copie partagée par tous les visiteurs d'un même centre Cloudflare (5 min), en plus de la mémoire du serveur
+        const cache = typeof caches !== "undefined" ? caches.default : null, ck = new Request(`https://cache.duelprono.com/verdict/${lid}/${season}/${days}`);
+        const hit = cache && (await cache.match(ck).catch(() => null));
+        if (hit) return new Response(hit.body, { headers: { ...CORS, "Cache-Control": "public, max-age=300" } });
         const v = await remember(`verdict:${lid}:${season}:${days}`, 300000, () => buildVerdict(env, ids, season, Date.now(), days));
-        return json(v, 200, { "Cache-Control": "public, max-age=300" });
+        const body = JSON.stringify(v);
+        if (cache && ctx?.waitUntil) ctx.waitUntil(cache.put(ck, new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" } })).catch(() => {}));
+        return new Response(body, { headers: { ...CORS, "Cache-Control": "public, max-age=300" } });
       }
 
       if (path === "/leagues") {

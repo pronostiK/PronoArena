@@ -388,15 +388,20 @@ const dcOf = (p) => [["1X", p[0] + p[1]], ["X2", p[1] + p[2]], ["12", p[0] + p[2
 
 export async function buildVerdict(env, leagueIds, season, now = Date.now(), days = 30, fonDepuis = FAV_OU_NUL_DEPUIS) {
   const out = [];
-  for (const id of leagueIds) {
+  // 15/12/2026 : toutes les compétitions lues en même temps (avant : l'une après l'autre, 6 à 10 s au premier affichage)
+  const loaded = await Promise.all(leagueIds.map(async (id) => {
     const lg = LEAGUES[id];
-    if (!lg) continue;
+    if (!lg) return null;
     const archive = await kvGet(env, archiveKey(id, season));
-    if (!archive) continue;
-    const lmap = usesClubLogos(lg) ? (await kvGet(env, logoKey(id)))?.m : null;
+    if (!archive) return null;
+    const [lr, ...datas] = await Promise.all([usesClubLogos(lg) ? kvGet(env, logoKey(id)) : null, ...[lg.src, lg.backup].filter(Boolean).map((s) => kvGet(env, srcKey(s, season)))]);
+    return { id, lg, archive, lmap: lr?.m || null, datas };
+  }));
+  for (const L of loaded) {
+    if (!L) continue;
+    const { id, lg, archive, lmap, datas } = L;
     const scores = new Map();
-    for (const s of [lg.src, lg.backup].filter(Boolean)) {
-      const data = await kvGet(env, srcKey(s, season));
+    for (const data of datas) {
       for (const f of data?.finished || []) scores.set(String(f[0]), [f[3], f[4], f[6] === "aet"]);
     }
     for (const e of Object.values(archive)) {

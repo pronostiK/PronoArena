@@ -1,7 +1,7 @@
 // Duel Prono — tableau de bord de l'éditeur (15/12/2026). Chargé seulement sur #/tableau-de-bord, pour les comptes administrateurs.
 // Visites : compteurs anonymes envoyés par le site (aucun cookie, aucune adresse). Comptes, pronos, chat : lus dans la base.
 window.DP_TABLEAU = function (view, { call, esc }) {
-  let jours = 30;
+  let jours = 30, onglet = "kit";
   const nf = (n) => (n == null ? "—" : Number(n).toLocaleString("fr-FR"));
   const cell = (label, value, hint) => `<div class="cell"><small>${esc(label)}</small><b>${value}</b>${hint ? `<small>${esc(hint)}</small>` : ""}</div>`;
   const SRC = { tiktok: "TikTok", facebook: "Facebook", instagram: "Instagram", google: "Google", youtube: "YouTube", x: "X (Twitter)", whatsapp: "WhatsApp", snapchat: "Snapchat", bing: "Bing", direct: "Accès direct ou favori", autre: "Autre site" };
@@ -27,17 +27,125 @@ window.DP_TABLEAU = function (view, { call, esc }) {
     return list.map((x) => `<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(names?.[x.nom] || x.nom)}</span><b>${nf(x.n)} <small style="color:var(--muted)">${Math.round((100 * x.n) / tot)} %</small></b></div><div style="height:6px;border-radius:3px;background:var(--line)"><div style="height:6px;border-radius:3px;width:${Math.max(2, (100 * x.n) / max)}%;background:var(--blue)"></div></div></div>`).join("");
   }
 
+  const head = () => `
+      <div class="back"><a href="#/compte" aria-label="Retour au compte"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><span>Tableau de bord</span></div>
+      <div class="tabs" role="tablist" aria-label="Tableau de bord" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <button type="button" role="tab" aria-selected="${onglet === "kit"}" data-o="kit">Kit du jour</button>
+        <button type="button" role="tab" aria-selected="${onglet === "stats"}" data-o="stats">Statistiques</button>
+      </div>`;
+  const bindHead = () => view.querySelectorAll("[data-o]").forEach((b) => (b.onclick = () => { onglet = b.dataset.o; onglet === "kit" ? kit() : paint(); }));
+
+  // ---------- Kit du jour (15/12/2026) : les avis DU SITE, prêts à donner à Muse et à publier ----------
+  // Vocabulaire des réseaux : « avis », « duel », « rencontre », « matchs du jour ». Jamais « pronostic », « pari », « cote », « analyse sportive ».
+  const PRIO = [2, 61, 39, 140, 135, 78, 143, 48, 137, 45, 3, 848, 62, 94, 88, 40, 71, 203, 307, 136, 141, 79, 144, 179];
+  const prio = (id) => { const i = PRIO.indexOf(Number(id)); return i < 0 ? 99 : i; };
+  const TAG = { 61: "ligue1", 62: "ligue2", 39: "premierleague", 140: "laliga", 135: "seriea", 78: "bundesliga", 2: "championsleague", 3: "europaleague", 143: "copadelrey", 137: "coppaitalia", 48: "carabaocup", 45: "facup", 94: "ligaportugal", 88: "eredivisie", 307: "saudiproleague", 203: "superlig" };
+  const nom = (n) => String(n || "").replace(/^(FC|AFC|SSC|AS|SS|CF|SC|RC|OGC|Sport Lisboa e|Sporting Clube de)\s+/i, "").replace(/\s+(FC|AFC|CF|SC|Calcio|Balompié|de Fútbol)$/i, "").trim();
+  const P = (x) => Math.round((x || 0) * 100);
+  const heure = (iso) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+  const jourParis = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(t));
+  // L'avis du site sur un match, en mots simples (sans pourcentage pour la vidéo, avec pour WhatsApp)
+  function avis(m) {
+    const p = m.poisson, D = nom(m.teams.domicile.name), E = nom(m.teams.exterieur.name);
+    let main, pc;
+    if (p.proba1 >= 0.5) { main = `victoire de ${D}`; pc = p.proba1; }
+    else if (p.proba2 >= 0.5) { main = `victoire de ${E}`; pc = p.proba2; }
+    else if (p.proba1 + p.probaN >= 0.68 && p.proba1 >= p.proba2) { main = `${D} ne perd pas`; pc = p.proba1 + p.probaN; }
+    else if (p.proba2 + p.probaN >= 0.68) { main = `${E} ne perd pas`; pc = p.proba2 + p.probaN; }
+    else { main = "rencontre très serrée, tout reste ouvert"; pc = null; }
+    const buts = p.probaOver25 >= 0.6 ? { t: "plus de 2,5 buts", pc: p.probaOver25 } : p.probaOver25 <= 0.4 ? { t: "moins de 2,5 buts", pc: 1 - p.probaOver25 } : p.probaBTTS >= 0.6 ? { t: "les deux équipes marquent", pc: p.probaBTTS } : null;
+    return { D, E, main, pc, buts };
+  }
+  // Une phrase d'explication tirée des données du site (forme, buts attendus)
+  function pourquoi(m, full) {
+    if (!full) return "";
+    const d = full.teams.domicile, e = full.teams.exterieur, L = full.lambdas || {}, bits = [];
+    const coupe = "championnat" in d || "championnat" in e; // coupe : forme et classement viennent de divisions différentes, on n'en parle pas
+    const forme = (t) => (t.stats?.forme || []).slice(-5);
+    const v = (t) => forme(t).filter((x) => x === "V").length;
+    if (!coupe && forme(d).length >= 4 && forme(e).length >= 4) {
+      if (v(d) - v(e) >= 2) bits.push(`${nom(d.name)} est en meilleure forme (${v(d)} victoires sur ses 5 derniers matchs, contre ${v(e)})`);
+      else if (v(e) - v(d) >= 2) bits.push(`${nom(e.name)} est en meilleure forme (${v(e)} victoires sur ses 5 derniers matchs, contre ${v(d)})`);
+    }
+    if (L.lambdaDom != null && L.lambdaExt != null) bits.push(`buts attendus : ${String(L.lambdaDom.toFixed(1)).replace(".", ",")} pour ${nom(d.name)}, ${String(L.lambdaExt.toFixed(1)).replace(".", ",")} pour ${nom(e.name)}`);
+    if (!coupe && d.classement?.rang && e.classement?.rang) bits.push(`${nom(d.name)} ${d.classement.rang}e, ${nom(e.name)} ${e.classement.rang}e`);
+    return bits.join(" ; ");
+  }
+  const box = (id, titre, texte, note) => `<section class="panel"><h2>${esc(titre)}</h2>${note ? `<p class="note">${esc(note)}</p>` : ""}
+      <textarea id="${id}" readonly rows="${Math.min(16, texte.split("\n").length + 1)}" style="width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);padding:10px;font:inherit;font-size:14px;line-height:1.45">${esc(texte)}</textarea>
+      <button type="button" class="cta" data-copy="${id}" style="margin-top:8px;width:100%">Copier</button></section>`;
+
+  async function kit() {
+    view.innerHTML = head() + `<div class="list"><div class="skel"></div></div>`; bindHead();
+    let up, ver;
+    try { [up, ver] = await Promise.all([call("/upcoming"), call("/verdict?leagueId=all&days=2").catch(() => null)]); }
+    catch (e) { view.innerHTML = head() + `<section class="panel"><p>${esc(e.message)}</p></section>`; bindHead(); return; }
+    const now = Date.now(), today = jourParis(now);
+    let pool = (up.matchs || []).filter((m) => m.poisson && Date.parse(m.date) > now + 30 * 60000 && jourParis(Date.parse(m.date)) === today);
+    let quand = "ce soir";
+    if (pool.length < 3) { // journée creuse : les matchs de demain
+      const demain = jourParis(now + 86400000);
+      pool = (up.matchs || []).filter((m) => m.poisson && jourParis(Date.parse(m.date)) === demain); quand = "demain";
+    }
+    // Les grandes affiches d'abord, une compétition différente à chaque fois si possible, 4 duels au plus
+    pool.sort((a, b) => prio(a.leagueId) - prio(b.leagueId) || Math.max(b.poisson.proba1, b.poisson.proba2) - Math.max(a.poisson.proba1, a.poisson.proba2));
+    const picks = [];
+    for (const m of pool) if (picks.length < 4 && !picks.some((x) => x.leagueId === m.leagueId)) picks.push(m);
+    for (const m of pool) if (picks.length < 4 && !picks.includes(m)) picks.push(m);
+    // Détails (forme, buts attendus) : une lecture par compétition
+    const full = {};
+    await Promise.all([...new Set(picks.map((m) => m.leagueId))].map(async (id) => { try { const L = await call(`/league-predictions?leagueId=${id}`); for (const p of L.predictions || []) full[`${id}:${p.matchId}`] = p; } catch { /* détail facultatif */ } }));
+    const A = picks.map((m) => ({ m, a: avis(m), why: pourquoi(m, full[`${m.leagueId}:${m.matchId}`]) }));
+    // Bilan d'hier (Verdict du site)
+    const hier = jourParis(now - 86400000);
+    const vh = (ver?.matchs || []).filter((x) => jourParis(Date.parse(x.date)) === hier);
+    const bon = vh.filter((x) => x.juste.doubleChance).length, bon1 = vh.filter((x) => x.juste["1N2"]).length;
+    const bilan = vh.length ? `Hier, sur ${vh.length} rencontres suivies par le site : vainqueur trouvé ${bon1} fois, et ${bon} sur ${vh.length} en comptant le nul.` : "";
+    const tags = ["#football", "#foot", "#duel", ...new Set(picks.map((m) => TAG[m.leagueId]).filter(Boolean).map((t) => "#" + t))].slice(0, 7).join(" ");
+    if (!A.length) { view.innerHTML = head() + `<section class="panel"><h2>Kit du jour</h2><p>Aucune grande rencontre aujourd'hui ni demain dans les données du site.</p></section>`; bindHead(); return; }
+
+    const lignesVideo = A.map(({ a, m }, i) => `${i + 1}. ${a.D} – ${a.E} (${heure(m.date)}) : mon avis, ${a.main}${a.buts ? `, et ${a.buts.t}` : ""}.`).join("\n");
+    const muse = `Fais une vidéo TikTok verticale de 30 à 45 secondes, dans mon format habituel, avec mon avatar gladiateur qui présente.
+Utilise EXACTEMENT ces avis, sans les changer et sans en ajouter (ils viennent de mon site, ils sont suivis et vérifiés après chaque match) :
+
+Les duels de ${quand} :
+${lignesVideo}
+${bilan ? `\nÀ dire au début, pour la crédibilité : « ${bilan} »\n` : ""}
+Règles : pas de pourcentage ni de chiffre de probabilité à l'écran. Vocabulaire : « avis », « duel », « rencontre », « matchs du jour ». Jamais « pronostic », « pari », « cote », « mise », « analyse sportive ». Pas de nom de site dans la vidéo.
+Fin : mon avatar demande « Et toi, quel duel tu attends ? Dis-le en commentaire. »`;
+
+    const post = `Mes avis sur les duels de ${quand} ⚔️\n${A.map(({ a }) => `${a.D} – ${a.E} : ${a.main}`).join("\n")}\n${bilan ? `\n${bilan}\n` : ""}\nEt toi, quel duel tu attends ? Dis-le en commentaire 👇\n${tags}`;
+
+    const wa = `⚔️ Les duels de ${quand}\n\n${A.map(({ a, m, why }) => `▪️ ${a.D} – ${a.E} (${heure(m.date)})\nAvis : ${a.main}${a.pc ? ` (${P(a.pc)} %)` : ""}${a.buts ? `\nButs : ${a.buts.t}${a.buts.pc ? ` (${P(a.buts.pc)} %)` : ""}` : ""}${why ? `\nPourquoi : ${why}.` : ""}`).join("\n\n")}\n${bilan ? `\n✅ ${bilan}\n` : ""}\nTous les détails et le jeu gratuit : duelprono.com\nJeu gratuit, sans mise ni gain. 18 ans et plus.`;
+
+    view.innerHTML = head() + `
+      <section class="hero"><p class="kicker">Réservé à l'éditeur</p><h1>Kit du jour</h1>
+        <p>Les avis du site pour les duels de ${esc(quand)}, prêts à copier. Muse fait la vidéo, mais l'avis vient de ton site : tes vidéos et duelprono.com disent la même chose.</p></section>
+      <section class="panel"><h2>Les duels choisis</h2>
+        ${A.map(({ a, m, why }) => `<div style="padding:8px 0;border-bottom:1px solid var(--line-soft)"><b>${esc(a.D)} – ${esc(a.E)}</b> <small style="color:var(--muted)">${esc(heure(m.date))}</small><br>Avis : ${esc(a.main)}${a.pc ? ` <small style="color:var(--muted)">(${P(a.pc)} %)</small>` : ""}${a.buts ? `<br>Buts : ${esc(a.buts.t)}` : ""}${why ? `<br><small style="color:var(--muted)">${esc(why)}</small>` : ""}</div>`).join("")}
+        ${bilan ? `<p class="note">${esc(bilan)}</p>` : ""}
+      </section>
+      ${box("k-muse", "1. Consigne pour Muse (vidéo)", muse, "Copie ce texte et envoie-le à Muse. Aucun pourcentage à l'écran : c'est ce qui déclenche le plus les sanctions TikTok.")}
+      ${box("k-post", "2. Texte du post (TikTok, Instagram, Facebook)", post, "Sans « pronostic » ni « pari », hashtags sans risque.")}
+      ${box("k-wa", "3. Message pour ta chaîne WhatsApp", wa, "Ici, les pourcentages et le lien du site passent sans problème.")}`;
+    bindHead();
+    view.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = async () => {
+      const t = view.querySelector("#" + b.dataset.copy);
+      try { await navigator.clipboard.writeText(t.value); } catch { t.select(); document.execCommand?.("copy"); }
+      b.textContent = "Copié ✓"; setTimeout(() => (b.textContent = "Copier"), 1800);
+    }));
+  }
+
   async function paint() {
-    view.innerHTML = `<div class="list"><div class="skel"></div></div>`;
+    view.innerHTML = head() + `<div class="list"><div class="skel"></div></div>`; bindHead();
     let d;
     try { d = await call(`/admin/stats?jours=${jours}`); }
     catch (e) { view.innerHTML = `<section class="hero"><p class="kicker">Tableau de bord</p><h1>Accès refusé</h1><p>${esc(e.message)}</p></section>`; return; }
     const T = d.totaux, C = d.comptes, rows = d.parJour;
     const today = rows[rows.length - 1] || {}, last7 = rows.slice(-7).reduce((s, r) => s + r.visiteurs, 0);
     const table = rows.slice().reverse().map((r) => `<tr><td>${short(r.jour)}</td><td>${nf(r.visiteurs)}</td><td>${nf(r.nouveaux)}</td><td>${nf(r.vues)}</td><td>${nf(r.inscriptions)}</td><td>${nf(r.pronos)}</td><td>${nf(r.chat)}</td></tr>`).join("");
-    view.innerHTML = `
-      <div class="back"><a href="#/compte" aria-label="Retour au compte"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><span>Tableau de bord</span></div>
-      <section class="hero"><p class="kicker">Réservé à l'éditeur</p><h1>Tableau de bord</h1>
+    view.innerHTML = head() + `
+      <section class="hero"><p class="kicker">Réservé à l'éditeur</p><h1>Statistiques</h1>
         <p>${d.mesureDepuis ? `Visites mesurées depuis le ${esc(short(d.mesureDepuis))}.` : "La mesure des visites vient de démarrer : les chiffres arrivent avec les prochains visiteurs."}</p></section>
       <div class="tabs" role="tablist" aria-label="Période" style="grid-template-columns:repeat(3,minmax(0,1fr))">
         ${[7, 30, 90].map((n) => `<button type="button" role="tab" aria-selected="${n === jours}" data-j="${n}">${n} jours</button>`).join("")}
@@ -65,8 +173,9 @@ window.DP_TABLEAU = function (view, { call, esc }) {
           <tbody>${table}</tbody></table></div>
         <p class="note">Visiteurs : personnes différentes dans la journée (même téléphone ou ordinateur compté une fois). Aucun cookie ni adresse n'est enregistré.</p>
       </section>`;
+    bindHead();
     view.querySelectorAll("[data-j]").forEach((b) => (b.onclick = () => { jours = Number(b.dataset.j); paint(); }));
     view.querySelectorAll("tbody td:first-child").forEach((td) => (td.style.textAlign = "left"));
   }
-  paint();
+  kit();
 };

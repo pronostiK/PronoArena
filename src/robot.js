@@ -142,7 +142,10 @@ export async function runRobot(env, now = Date.now()) {
   const waiting = await sourcesToGrade(env, now).catch(() => new Set());
   const pending = pickDue(robotSources(season), index, now, waiting);
   // (un match SportAPI en cours ne bloque pas les compositions : ses appels sont comptés à part et peu nombreux)
-  const busy = pending.some((x) => (x.urgent && !x.src.startsWith("sp:")) || !index[x.k] || index[x.k].complete === false);
+  // 15/12/2026 : une coupe nationale ou une division inférieure qui se remplit ne bloque plus les compositions de tout le site
+  // (elles n'en ont pas besoin ; avant, l'ajout des coupes avait arrêté toutes les compositions pendant des heures)
+  const side = (x) => x.quiet || Object.values(LEAGUES).some((l) => l.src === x.src && l.needDomestic);
+  const busy = pending.some((x) => (x.urgent && !x.src.startsWith("sp:")) || (!side(x) && (!index[x.k] || index[x.k].complete === false)));
   if (!busy && !espnPaused) try { const r = await refreshOneCompo(env, index, season, now); if (r) { report.push(r); compoDone = true; } }
   catch (e) { report.push(`compositions : ERREUR ${e.message}`); compoDone = true; if (refused(e)) pauseEspn("compositions refusées"); }
   // xG (Soccer Data, affichage seulement) : quelques appels par passage, plafonnés par jour

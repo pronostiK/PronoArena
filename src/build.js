@@ -35,12 +35,27 @@ export const FREE_PER_DAY = 2;
 export const freeKey = (leagueId, matchId) => `${leagueId}:${matchId}`;
 const FREE_PRIORITY = [2, 61, 39, 140, 135, 78, 3, 5, 848, 62, 94, 88, 40, 71, 15, 4, 203, 307, 136, 79, 141, 144, 179, 6]; // les affiches d'abord
 const parisDay = (ts) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(ts));
-export function chooseFree(cands, now) {
-  const rank = (a, b) => FREE_PRIORITY.indexOf(a.leagueId) - FREE_PRIORITY.indexOf(b.leagueId) || b.elo - a.elo || a.ts - b.ts;
-  const ahead = cands.filter((c) => c.ts > now);
-  const picked = ahead.filter((c) => parisDay(c.ts) === parisDay(now)).sort(rank).slice(0, FREE_PER_DAY);
-  // Pas assez de matchs aujourd'hui : on complète avec les prochains à venir
-  if (picked.length < FREE_PER_DAY) picked.push(...ahead.filter((c) => !picked.includes(c)).sort((a, b) => a.ts - b.ts || rank(a, b)).slice(0, FREE_PER_DAY - picked.length));
+// 15/12/2026 (revue) : deux championnats différents si possible ; une compétition absente de la liste passe en dernier
+// (avant : en premier) ; les coupes nationales juste après les grands championnats.
+// `keep` = matchs déjà offerts aujourd'hui : quand l'un a commencé, on en ajoute un nouveau (l'ancien reste visible),
+// pour qu'un visiteur trouve toujours 2 matchs offerts à venir.
+const FREE_ORDER = [...FREE_PRIORITY.slice(0, 6), 143, 48, 137, 45, ...FREE_PRIORITY.slice(6)];
+const prio = (id) => { const i = FREE_ORDER.indexOf(id); return i < 0 ? 999 : i; };
+export function chooseFree(cands, now, keep = []) {
+  const rank = (a, b) => prio(a.leagueId) - prio(b.leagueId) || b.elo - a.elo || a.ts - b.ts;
+  const ahead = cands.filter((c) => c.ts > now && !keep.includes(c.key));
+  const live = cands.filter((c) => keep.includes(c.key) && c.ts > now); // déjà offerts et pas encore commencés
+  const picked = [];
+  const take = (pool) => {
+    while (live.length + picked.length < FREE_PER_DAY && pool.length) {
+      const used = new Set([...live, ...picked].map((c) => c.leagueId));
+      const next = pool.find((c) => !used.has(c.leagueId)) || pool[0];
+      picked.push(next); pool.splice(pool.indexOf(next), 1);
+    }
+  };
+  take(ahead.filter((c) => parisDay(c.ts) === parisDay(now)).sort(rank));
+  // Pas assez de matchs aujourd'hui : on complète avec les prochains à venir (le plus tôt d'abord)
+  take(ahead.filter((c) => !picked.includes(c)).sort((a, b) => a.ts - b.ts || rank(a, b)));
   return picked.map((c) => c.key);
 }
 const slimTeam = (x) => ({ id: x.id, name: x.name, logo: x.logo });
@@ -72,7 +87,10 @@ export async function buildUpcoming(env, season, now = Date.now(), prevFree = nu
   }
   matchs.sort((a, b) => Date.parse(a.date) - Date.parse(b.date) || a.leagueId - b.leagueId);
   const jour = parisDay(now);
-  const gratuits = prevFree?.jour === jour && prevFree.ids?.length ? prevFree : { jour, ids: chooseFree(cands, now) };
+  const same = prevFree?.jour === jour && prevFree.ids?.length;
+  const keep = same ? prevFree.ids : [];
+  const extra = keep.length < 8 ? chooseFree(cands, now, keep) : [];
+  const gratuits = same && !extra.length ? prevFree : { jour, ids: [...keep, ...extra] };
   const free = new Set(gratuits.ids);
   for (const m of matchs) if (free.has(freeKey(m.leagueId, m.matchId))) m.gratuit = true;
   return { success: true, season, jours: UPCOMING_DAYS, count: Math.min(matchs.length, UPCOMING_MAX), prochains, gratuits, matchs: matchs.slice(0, UPCOMING_MAX) };

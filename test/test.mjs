@@ -672,10 +672,21 @@ console.log("\n— Arène —");
     const before = anon.gratuits.ids.join();
     await run(t + 6 * 3600000); SIM.now += 61000;
     const later = await call("/upcoming");
-    check("Les 2 matchs offerts ne changent pas dans la journée", later.gratuits.ids.join() === before && later.gratuits.jour === "2026-11-09" && later.matchs.filter((m) => !m.verrouille).length <= 2, `${later.matchs.filter((m) => !m.verrouille).length} encore à l'affiche en fin de journée`);
+    const nowL = SIM.now, aheadFree = later.matchs.filter((m) => m.gratuit && Date.parse(m.date) > nowL).length, anyAhead = later.matchs.some((m) => Date.parse(m.date) > nowL);
+    check("Les matchs offerts du matin restent offerts ; un match commencé est remplacé par un nouveau (15/12)", later.gratuits.ids.join().startsWith(before) && later.gratuits.jour === "2026-11-09" && (!anyAhead || aheadFree >= Math.min(2, later.matchs.filter((m) => Date.parse(m.date) > nowL).length)), `${later.gratuits.ids.length} offerts dans la journée, ${aheadFree} encore à venir`);
+    check("Matchs offerts : deux championnats différents quand c'est possible", new Set(anon.gratuits.ids.slice(0, 2).map((k) => k.split(":")[0])).size === 2, anon.gratuits.ids.join());
     await run(Date.UTC(2026, 10, 9, 23, 30)); SIM.now += 61000;
     const next = await call("/upcoming");
     check("Le lendemain : 2 nouveaux matchs offerts", next.gratuits.jour === "2026-11-10" && next.gratuits.ids.length === 2 && next.gratuits.ids.join() !== before && next.matchs.filter((m) => !m.verrouille).length === 2);
+  }
+  { const { chooseFree } = await import("../src/build.js"); const T = Date.UTC(2026, 11, 15, 10, 0), H = 3600000;
+    const c = (lg, id, h, elo = 3000) => ({ key: `${lg}:${id}`, leagueId: lg, ts: T + h * H, elo });
+    const day = [c(307, "a", 4, 3500), c(307, "b", 7, 3400), c(999, "x", 8, 9000), c(143, "z", 9), c(48, "m", 10), c(48, "q", 11), c(39, "p", 12)];
+    const k1 = chooseFree(day, T);
+    check("Matchs offerts (15/12) : une compétition inconnue passe en dernier, deux compétitions différentes", k1.join() === "39:p,143:z", k1.join());
+    const k2 = chooseFree(day, T + 9.5 * H, k1);
+    check("Matchs offerts (15/12) : un match offert a commencé → un seul nouveau match ajouté, d'une autre compétition", k2.length === 1 && k2[0] === "48:m", k2.join());
+    check("Matchs offerts (15/12) : rien à ajouter quand les 2 sont encore à venir", chooseFree(day, T, k1).length === 0);
   }
   const L = await call("/league-predictions?leagueId=61", { token: s1.token });
   const upcoming = L.predictions.filter((x) => Date.parse(x.date) > SIM.now && x.status !== "IN_PLAY").slice(0, 4);

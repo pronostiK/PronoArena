@@ -335,7 +335,7 @@ export async function robotStatus(env, now = Date.now()) {
     const [rec, cur] = [await kvGet(env, logoKey(id)), await kvGet(env, srcKey(lg.src, season))];
     const noms = [...new Set(Object.values(cur?.teams || {}).filter((t) => !cupFillsLogos(lg) || !t[1]).map((t) => t[0]))]; // coupes ESPN : seulement les clubs sans écusson ESPN
     const manquants = noms.filter((n) => !clubLogo(rec?.m, n));
-    logos[lg.name] = { clubsConnus: noms.length, clubsSportScore: Object.keys(rec?.m || {}).length, jours: rec ? `${rec.n}/80${rec.done ? " (terminé)" : ""}` : "pas commencé", manquants, noms_sportscore: Object.keys(rec?.m || {}) };
+    logos[lg.name] = { clubsConnus: noms.length, clubsSportScore: Object.keys(rec?.m || {}).length, jours: rec?.days ? `${rec.days.length} jours de match lus` : rec ? `${rec.n}/80${rec.done ? " (terminé)" : ""}` : "pas commencé", manquants, noms_sportscore: Object.keys(rec?.m || {}) };
   }
   const faceAFace = await h2hStatsStatus(env);
   const corners = await cornersStatus(env, season);

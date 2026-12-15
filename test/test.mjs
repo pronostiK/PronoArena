@@ -9,7 +9,7 @@ import { calculate_poisson_match, buildModel, calculate_match_prediction, teamSt
 import { weekOf, pointsFor } from "../src/arena.js";
 import { nationName, nationsPredict, fitLambdas, applyResults } from "../src/nations.js";
 import SEED from "../src/nations-seed.js";
-import { dropBareLogos, applyClubLogos, clubLogo, fillClubLogos, usesClubLogos } from "../src/clublogos.js";
+import { dropBareLogos, applyClubLogos, clubLogo, fillClubLogos, usesClubLogos, refreshClubLogos } from "../src/clublogos.js";
 import { keyPoints } from "../src/keypoints.js";
 import { LIAISON_STRICTE as LIAISON_PROD, _setLiaisonStricte } from "../src/corners.js";
 // Le monde simulé a des noms fictifs (« Équipe 12 », « Club 12 ») absents de la vraie table : la mécanique des corners
@@ -347,6 +347,17 @@ check("League Cup : premiers tours (août-septembre) non publiés, octobre à ju
   const T = { 1: ["Antequera CF", null], 2: ["Villarreal", "https://a.espncdn.com/v.png"], 3: ["Club Inconnu", null] };
   const n = fillClubLogos(T, { Antequera: "https://img.thesports.com/ant.png", Villarreal: "https://img.thesports.com/vil.png" });
   check("Coupes nationales : écussons des petits clubs ajoutés un par un, ESPN jamais remplacé", n === 1 && T[1][1] === "https://img.thesports.com/ant.png" && T[2][1] === "https://a.espncdn.com/v.png" && T[3][1] === null && usesClubLogos(LEAGUES[143]) && usesClubLogos(LEAGUES[45]) && !usesClubLogos(LEAGUES[48]) && !usesClubLogos(LEAGUES[61]));
+}
+{ // écussons des coupes : seuls les jours où joue un club sans écusson sont lus chez SportScore (Coupe du Roi d'abord dans LEAGUES)
+  const e = makeKV(), D = Date.UTC(2026, 11, 16, 18), seen = [];
+  const cur = { teams: { a: ["Antequera CF", null], b: ["Villarreal", "https://a.espncdn.com/v.png"], c: ["Real Madrid", "https://a.espncdn.com/r.png"] }, finished: [["f1", "c", "b", 1, 0, Date.UTC(2026, 10, 1, 20)]], upcoming: [["u1", "a", "b", D, "STATUS_SCHEDULED"]] };
+  for (const [k, lg] of Object.entries(LEAGUES)) if (lg.src?.startsWith("espn:") && lg.sc) e.store.set(`src:${lg.src}@2026`, JSON.stringify(k === "143" ? cur : { teams: {}, finished: [], upcoming: [] }));
+  const f0 = globalThis.fetch;
+  globalThis.fetch = async (u) => { seen.push(String(u)); return new Response(JSON.stringify({ matches: [{ home: "Antequera", home_logo: "https://img.thesports.com/ant.png", away: "Villarreal CF", away_logo: "https://img.thesports.com/vil.png" }] })); };
+  const r1 = await refreshClubLogos(e, Date.UTC(2026, 11, 15, 12));
+  const r2 = await refreshClubLogos(e, Date.UTC(2026, 11, 15, 12, 10));
+  globalThis.fetch = f0;
+  check("Écussons des coupes : un seul jour lu (celui du club sans écusson), puis plus aucun appel pour cette coupe", seen.filter((u) => u.includes("competition=copa-del-rey")).length === 1 && seen[0].includes("competition=copa-del-rey") && seen[0].includes("date=2026-12-16") && /0 club/.test(r1 || "") && !/Coupe du Roi/.test(r2 || ""), `${seen.length} appel(s) · ${r1} · ensuite : ${r2}`);
 }
 check("Prolongation : un match gagné après prolongation compte nul à la 90e", res1N2(2, 1, true) === "N" && res1N2(2, 1) === "1" && res1N2(0, 1) === "2" && res1N2(1, 1) === "N");
 

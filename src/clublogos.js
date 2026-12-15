@@ -4,8 +4,8 @@
 // jusqu'à avoir vu tous les clubs, puis garde le résultat dans KV (`clublogos:<ligue>`). Affichage uniquement.
 // Règle « tout ou rien » : les logos ne sont appliqués à un championnat que si TOUS ses clubs ont été retrouvés.
 // ============================================================
-import { LEAGUES } from "./config.js";
-import { kvGet } from "./sources.js";
+import { LEAGUES, currentSeason } from "./config.js";
+import { kvGet, srcKey } from "./sources.js";
 import { nameSim, nameTokens } from "./live.js";
 
 const DAY = 86400000, PER_TICK = 3, SCAN_DAYS = 80, REDO_MS = 45 * DAY;
@@ -19,6 +19,7 @@ export async function refreshClubLogos(env, now = Date.now()) {
   if (!env.PRONO_CACHE) return null;
   for (const [id, lg] of Object.entries(LEAGUES)) {
     if (!usesClubLogos(lg)) continue;
+    if (cupFillsLogos(lg)) { const r = await refreshCupLogos(env, id, lg, now); if (r) return r; continue; }
     let rec = await kvGet(env, logoKey(id));
     if (rec?.done && now - rec.done < (Object.keys(rec.m || {}).length ? REDO_MS : DAY)) continue; // rien trouvé : on réessaie le lendemain
     if (!rec || rec.done) rec = { m: rec?.m || {}, n: 0, done: 0 }; // nouveau passage (on garde ce qu'on sait déjà)
@@ -45,6 +46,35 @@ export async function refreshClubLogos(env, now = Date.now()) {
     return `Logos clubs ${lg.name} : ${Object.keys(rec.m).length} clubs, ${rec.n}/${SCAN_DAYS} jours${rec.done ? " (terminé)" : ""}`;
   }
   return null;
+}
+
+// Coupes ESPN : on ne lit chez SportScore que les jours où un club sans écusson joue (matchs à venir d'abord, puis les plus
+// récents), au lieu de remonter 80 jours. Un jour lu avec succès n'est plus relu. Rien à chercher → coupe suivante, sans appel.
+async function refreshCupLogos(env, id, lg, now) {
+  const cur = await kvGet(env, srcKey(lg.src, currentSeason(new Date(now))));
+  if (!cur) return null;
+  const rec = (await kvGet(env, logoKey(id))) || {};
+  rec.m ||= {}; rec.days ||= [];
+  const missing = new Set(Object.entries(cur.teams || {}).filter(([, t]) => !t[1] && !clubLogo(rec.m, t[0])).map(([i]) => String(i)));
+  if (!missing.size) return null;
+  const ms = [...(cur.upcoming || []).map((u) => [u[1], u[2], u[3]]).sort((a, b) => a[2] - b[2]), ...(cur.finished || []).map((f) => [f[1], f[2], f[5]]).sort((a, b) => b[2] - a[2])];
+  const days = [...new Set(ms.filter(([h, a, ts]) => ts && (missing.has(String(h)) || missing.has(String(a)))).map((x) => new Date(x[2]).toISOString().slice(0, 10)))].filter((d) => !rec.days.includes(d));
+  if (!days.length) return null;
+  let lus = 0;
+  for (const day of days.slice(0, PER_TICK)) {
+    try {
+      const res = await fetch(`https://sportscore.com/api/v1/fixtures/?sport=football&competition=${lg.sc}&date=${day}&limit=100`, { headers: { Accept: "application/json", "User-Agent": "DuelProno/1.0 (+https://duelprono.com)", ...(env.SPORTSCORE_KEY ? { "X-Api-Key": env.SPORTSCORE_KEY } : {}) } });
+      if (!res.ok) break; // refus ou limite : on réessaiera au prochain passage
+      for (const x of (await res.json())?.matches || []) {
+        if (x.home && /^https?:\/\//.test(x.home_logo || "")) rec.m[x.home] = x.home_logo;
+        if (x.away && /^https?:\/\//.test(x.away_logo || "")) rec.m[x.away] = x.away_logo;
+      }
+      rec.days.push(day); lus++;
+    } catch { break; }
+  }
+  await env.PRONO_CACHE.put(logoKey(id), JSON.stringify(rec));
+  const reste = Object.values(cur.teams || {}).filter((t) => !t[1] && !clubLogo(rec.m, t[0])).length;
+  return `Écussons ${lg.name} : ${lus} jour(s) lu(s), ${reste} club(s) encore sans écusson`;
 }
 
 // Cherche le logo d'un club par son nom (noms légèrement différents d'un fournisseur à l'autre).

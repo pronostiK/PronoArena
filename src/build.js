@@ -41,6 +41,13 @@ const parisDay = (ts) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Pa
 // pour qu'un visiteur trouve toujours 2 matchs offerts à venir.
 const FREE_ORDER = [...FREE_PRIORITY.slice(0, 6), 143, 48, 137, 45, ...FREE_PRIORITY.slice(6)];
 const prio = (id) => { const i = FREE_ORDER.indexOf(id); return i < 0 ? 999 : i; };
+// Coupes nationales : pas d'Elo propre (1500 pour tout le monde). Pour choisir l'affiche, on regarde le championnat
+// des deux équipes : un club du haut d'un grand championnat vaut plus qu'un club de 2e division ou amateur (15/12).
+const BIG5 = new Set([39, 140, 135, 78, 61]);
+export const cupFame = (p) => [p.teams.domicile, p.teams.exterieur].reduce((s, t) => {
+  const c = t?.championnat; if (!c?.id) return s + 1300;
+  return s + (BIG5.has(Number(c.id)) ? 1700 - 10 * (Number(c.rang) || 20) : 1450 - 5 * (Number(c.rang) || 20));
+}, 0);
 export function chooseFree(cands, now, keep = []) {
   const rank = (a, b) => prio(a.leagueId) - prio(b.leagueId) || b.elo - a.elo || a.ts - b.ts;
   const ahead = cands.filter((c) => c.ts > now && !keep.includes(c.key));
@@ -74,7 +81,7 @@ export async function buildUpcoming(env, season, now = Date.now(), prevFree = nu
     if (!preds.length) continue;
     prochains[id] = Math.min(...preds.map((p) => Date.parse(p.date)));
     for (const p of preds) {
-      cands.push({ key: freeKey(id, p.matchId), leagueId: id, ts: Date.parse(p.date), elo: (p.teams.domicile.elo || 0) + (p.teams.exterieur.elo || 0) });
+      cands.push({ key: freeKey(id, p.matchId), leagueId: id, ts: Date.parse(p.date), elo: LEAGUES[id]?.cup && LEAGUES[id]?.domestic ? cupFame(p) : (p.teams.domicile.elo || 0) + (p.teams.exterieur.elo || 0) });
       if (Date.parse(p.date) > now + UPCOMING_DAYS * 86400000) continue;
       const P = p.poisson, t = slimTeam;
       matchs.push({

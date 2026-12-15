@@ -687,6 +687,9 @@ console.log("\n— Arène —");
     const k2 = chooseFree(day, T + 9.5 * H, k1);
     check("Matchs offerts (15/12) : un match offert a commencé → un seul nouveau match ajouté, d'une autre compétition", k2.length === 1 && k2[0] === "48:m", k2.join());
     check("Matchs offerts (15/12) : rien à ajouter quand les 2 sont encore à venir", chooseFree(day, T, k1).length === 0);
+    const { cupFame } = await import("../src/build.js"); const tm = (c) => ({ championnat: c });
+    const barca = cupFame({ teams: { domicile: tm(null), exterieur: tm({ id: 140, rang: 1 }) } }), petit = cupFame({ teams: { domicile: tm(null), exterieur: tm({ id: 140, rang: 20 }) } }), deux = cupFame({ teams: { domicile: tm({ id: 141, rang: 1 }), exterieur: tm({ id: 141, rang: 18 }) } });
+    check("Matchs offerts (15/12) : en coupe, Zaragoza – Barça passe avant CE Europa – Málaga et avant un match de 2e division", barca > petit && barca > deux, `${barca} / ${petit} / ${deux}`);
   }
   const L = await call("/league-predictions?leagueId=61", { token: s1.token });
   const upcoming = L.predictions.filter((x) => Date.parse(x.date) > SIM.now && x.status !== "IN_PLAY").slice(0, 4);

@@ -230,7 +230,7 @@ export function calculate_match_prediction(match, ctx) {
 
   let lD = model.avgHome * dom.attHome * ext.defAway;
   let lE = model.avgAway * ext.attAway * dom.defHome;
-  let playedD = dom.played, playedE = ext.played, sourceCalc = "competition";
+  let playedD = dom.played, playedE = ext.played, sourceCalc = "competition", nonSuivi = null;
 
   // Coupes : on mélange avec la force en championnat, corrigée du niveau du championnat
   if (ctx.domestic) {
@@ -247,6 +247,7 @@ export function calculate_match_prediction(match, ctx) {
       playedD = Math.max(dom.played, A.played);
       playedE = Math.max(ext.played, B.played);
       sourceCalc = dd && de ? "competition+championnats" : "competition+championnat-partiel";
+      if (!dd || !de) nonSuivi = { domicile: !dd, exterieur: !de }; // petit club sans championnat suivi (coupes)
     }
   }
 
@@ -314,6 +315,7 @@ export function calculate_match_prediction(match, ctx) {
       matchsExterieur: playedE,
       matchsCompetition: model.matchesAnalysed,
       fiabilite: fiabilite(Math.min(playedD, playedE)),
+      ...(nonSuivi ? { nonSuivi } : {}),
     },
   };
 }

@@ -805,14 +805,15 @@
         <h2>${ico("grid")}Scores exacts</h2>
         <div class="topscores">${(P.scoresExacts || []).slice(0, 3).map((x, i) => `<span class="ts${i === 0 ? " best" : ""}"><b>${x.dom} – ${x.ext}</b><small>${pct(x.proba)}%</small></span>`).join("")}</div>
         ${scoreGrid(P, D, E)}
-        <p class="note">Fiabilité ${esc(p.donnees?.fiabilite || "—")} · ${esc(p.donnees?.matchsDomicile ?? "—")} et ${esc(p.donnees?.matchsExterieur ?? "—")} matchs analysés</p>
+        <p class="note">${(() => { const ns = p.donnees?.nonSuivi; const small = ns && [ns.domicile && D, ns.exterieur && E].filter(Boolean); return small?.length ? `Fiabilité ${esc(p.donnees?.fiabilite || "—")} · ${esc(small[0].name)} : club de division inférieure, non suivi par le site` : `Fiabilité ${esc(p.donnees?.fiabilite || "—")} · ${esc(p.donnees?.matchsDomicile ?? "—")} et ${esc(p.donnees?.matchsExterieur ?? "—")} matchs analysés`; })()}</p>
       </section>`;
 
     // Lettre de chaque résultat (V / N / D, en anglais W / D / L) : lisible sans les couleurs
     const RL = I18N.lang === "en" ? { V: "W", N: "D", D: "L" } : { V: "V", N: "N", D: "D" };
     const formRow = (t) => {
       const s = t.stats;
-      if (!s) return `<div class="form-team"><div class="form-head">${mini(t)}<b>${esc(t.name)}</b></div><p class="note">Pas encore de match joué cette saison.</p></div>`;
+      const small = (t === D && p.donnees?.nonSuivi?.domicile) || (t === E && p.donnees?.nonSuivi?.exterieur); // coupes : petit club sans championnat suivi (sans match de coupe connu)
+      if (!s) return `<div class="form-team"><div class="form-head">${mini(t)}<b>${esc(t.name)}</b></div><p class="note">${small ? "Club de division inférieure, non suivi par le site." : "Pas encore de match joué cette saison."}</p></div>`;
       return `<div class="form-team"><div class="form-head">${mini(t)}<b>${esc(t.name)}</b>${t.classement ? `<span class="rank">${t.classement.rang}<sup>${t.classement.rang === 1 ? "er" : "e"}</sup> · ${t.classement.points} pts</span>` : ""}</div>
         <div class="pills">${s.formeDetail.map((f) => `<span class="fpill ${f.r}" title="${esc(f.domicile ? "Contre " : "À ")}${esc(f.adversaire)} : ${esc(f.score)}"><i class="fl" aria-hidden="true">${RL[f.r] || ""}</i>${crest({ name: f.adversaire, logo: f.logo }, "crest crest-xs")}<em>${esc(f.score.replace("-", "–"))}</em></span>`).join("")}</div></div>`;
     };

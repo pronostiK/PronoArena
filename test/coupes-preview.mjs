@@ -53,6 +53,16 @@ for (const [lang, w, h, tag] of [["fr", 390, 844, "telephone"], ["fr", 1440, 900
     const pct = await page.locator("article.duel").first().innerText();
     checks.push([`${tag} ${nom} : probabilités sur le premier duel`, /\d+\s*%/.test(pct), pct.replace(/\s+/g, " ").slice(0, 120)]);
   }
+  { // fiche d'un match contre un petit club : mention « division inférieure » au lieu de « 0 match »
+    const q = (await api("/league-predictions?leagueId=143")).predictions.find((x) => x.donnees?.nonSuivi);
+    await page.goto(`http://localhost:8793/#/duel/143/${encodeURIComponent(q.matchId)}`); await page.waitForSelector(".match-hero", { timeout: 20000 }); await page.waitForTimeout(1500);
+    let t = "";
+    for (const tab of await page.locator(".tabs button, [role=tab]").all()) { await tab.click(); await page.waitForTimeout(400); t += " " + (await page.locator("body").innerText()); }
+    t = t.replace(/\s+/g, " ");
+    await page.locator(".tabs button, [role=tab]").nth(1).click().catch(() => {});
+    await page.screenshot({ path: `${OUT}/petit-club-${tag}.png`, fullPage: true });
+    checks.push([`${tag} petit club : mention claire, pas « 0 match »`, (lang === "fr" ? /: club de division inférieure, non suivi par le site/ : /: lower-division club, not covered by the site/).test(t) && !/\b0 (et|and) \d+ (matchs analysés|matches analysed)|\d+ (et|and) 0 (matchs analysés|matches analysed)/.test(t), t.match(/.{60}(division|Lower-division).{60}/i)?.[0] || ""]);
+  }
   const p = (await api("/league-predictions?leagueId=45")).predictions[0];
   await page.goto(`http://localhost:8793/#/duel/45/${encodeURIComponent(p.matchId)}`); await page.waitForSelector(".match-hero", { timeout: 20000 });
   await page.waitForTimeout(1500);

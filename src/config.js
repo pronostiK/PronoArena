@@ -55,6 +55,8 @@ export const LEAGUE_COEF = {
   "espn:bel.1": 0.78, "espn:tur.1": 0.76, "espn:sco.1": 0.72,
   // Ajoutés le 22/11/2026 pour la Ligue des champions (Bodø/Glimt, Viking, LASK, AEK, Slavia) : niveaux estimés, non testés
   "espn:nor.1": 0.70, "espn:aut.1": 0.72, "espn:gre.1": 0.70, "espn:cze.1": 0.70,
+  // Coupes nationales (15/12/2026) : divisions inférieures, réglées sur 2024-25 et testées sur 2025-26 et 2026-27 (test/lab/coupes-nationales)
+  "espn:esp.2": 0.6, "espn:ita.2": 0.6, "espn:eng.2": 0.6, "espn:eng.3": 0.442, "espn:eng.4": 0.325,
 };
 
 const FD_DOMESTIC = ["fd:PL", "fd:PD", "fd:SA", "fd:BL1", "fd:FL1", "fd:PPL", "fd:DED"];
@@ -95,6 +97,13 @@ export const LEAGUES = {
   3: { name: "Europa League", logo: logo(2310), country: "Europe", src: "espn:uefa.europa", cup: true, cupElo: "euro", domestic: ESPN_DOMESTIC },
   // 11/12/2026 : idem, Brier 0,5846 → 0,5676 / 0,6150 → 0,5871 / 0,5939 → 0,5391
   848: { name: "Conference League", logo: logo(20296), country: "Europe", src: "espn:uefa.europa.conf", cup: true, cupElo: "euro", domestic: ESPN_DOMESTIC },
+  // Coupes nationales (15/12/2026, test/lab/coupes-nationales/RESULTATS.md) : force de chaque club tirée de son championnat (même
+  // identifiants ESPN), moyenne de buts fixe (cupAvg), niveau des clubs sans championnat suivi (unknownCoef), probabilités rapprochées
+  // de 15 % d'une issue neutre (cupShrink : sans cela, favoris annoncés à 81 % pour 73 % de victoires). Un match n'est publié que
+  // si au moins un des deux clubs a un championnat suivi (needDomestic) : entre deux petits clubs, le moteur ne fait pas mieux qu'au hasard.
+  143: { name: "Coupe du Roi", logo: logo(80), country: "Espagne", src: "espn:esp.copa_del_rey", cup: true, domestic: ["espn:esp.1", "espn:esp.2"], unknownCoef: 0.35, cupAvg: [1.4, 1.15], cupShrink: 0.15, needDomestic: true },
+  137: { name: "Coupe d'Italie", logo: logo(2192), country: "Italie", src: "espn:ita.coppa_italia", cup: true, domestic: ["espn:ita.1", "espn:ita.2"], unknownCoef: 0.25, cupAvg: [1.4, 1.15], cupShrink: 0.15, needDomestic: true },
+  45: { name: "FA Cup", logo: logo(40), country: "Angleterre", src: "espn:eng.fa", cup: true, domestic: ["espn:eng.1", "espn:eng.2", "espn:eng.3", "espn:eng.4"], unknownCoef: 0.25, cupAvg: [1.4, 1.15], cupShrink: 0.15, needDomestic: true },
   5: { name: "Ligue des Nations", logo: logo(2395), country: "Europe", src: "espn:uefa.nations", cup: true, national: true },
   15: { name: "Coupe du monde", logo: logo(4), country: "Monde", src: "fd:WC", cup: true, national: true, robot: false },
   // SportAPI (sportapi.ai) : la clé « sp:<id> » est l'identifiant de la compétition chez SportAPI
@@ -126,6 +135,9 @@ export function robotSources(season) {
     if (lg.backup) add(lg.backup, season, "live");   // source de secours (ESPN) si football-data tombe
   }
   for (const d of ESPN_DOMESTIC) add(d, season, "live");
+  // championnats utilisés par une coupe (coupes nationales : 2e à 4e divisions anglaises, etc.)
+  // quiet : seulement pour la force des clubs en coupe, jamais affichés → relus toutes les 6 h, jamais en urgence (pas de direct)
+  for (const lg of Object.values(LEAGUES)) if (lg.robot !== false) for (const d of lg.domestic || []) if (!list.has(`${d}@${season}`)) { add(d, season, "live"); list.get(`${d}@${season}`).quiet = true; }
   return [...list.values()];
 }
 

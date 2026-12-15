@@ -5,7 +5,7 @@
 // ============================================================
 import { flagUrl } from "./flags.js";
 import { LEAGUES, currentSeason } from "./config.js";
-import { kvGet, srcKey } from "./sources.js";
+import { kvGet, srcKey, res1N2 } from "./sources.js";
 import { predsKey } from "./build.js";
 
 const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
@@ -389,7 +389,7 @@ export async function gradePicks(env, now = Date.now()) {
     const scores = new Map();
     for (const s of [lg.src, lg.backup].filter(Boolean)) {
       const data = await kvGet(env, srcKey(s, g.saison));
-      for (const f of data?.finished || []) scores.set(String(f[0]), [f[3], f[4]]);
+      for (const f of data?.finished || []) scores.set(String(f[0]), [f[3], f[4], f[6] === "aet"]);
     }
     const { results: pending } = await db.prepare("SELECT DISTINCT match_id FROM pronos WHERE points IS NULL AND ligue_id = ?1 AND saison = ?2 AND coup_envoi < ?3")
       .bind(g.ligue_id, g.saison, now - 100 * MIN).all();
@@ -397,7 +397,7 @@ export async function gradePicks(env, now = Date.now()) {
     for (const { match_id } of pending) {
       const sc = scores.get(String(match_id));
       if (!sc) continue;
-      const res = sc[0] > sc[1] ? "1" : sc[0] < sc[1] ? "2" : "N";
+      const res = res1N2(sc[0], sc[1], sc[2]);
       stmts.push(db.prepare("UPDATE pronos SET resultat = ?1, score = ?2, points = CASE WHEN choix = ?1 THEN mise_pts ELSE 0 END WHERE ligue_id = ?3 AND match_id = ?4 AND points IS NULL")
         .bind(res, `${sc[0]}-${sc[1]}`, g.ligue_id, match_id));
     }

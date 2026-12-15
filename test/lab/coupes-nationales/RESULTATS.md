@@ -1,0 +1,34 @@
+# Coupes nationales : Coupe du Roi (143), Coupe d'Italie (137), FA Cup (45) — 15/12/2026
+
+Source : ESPN (esp.copa_del_rey, ita.coppa_italia, eng.fa), lue jour par jour. Modèle « coupe » existant
+(force en coupe mélangée avec la force en championnat × LEAGUE_COEF), plus trois réglages propres à ces coupes :
+- moyenne de buts fixe `cupAvg` [1,4 ; 1,15] (trop peu de matchs par saison pour l'estimer) ;
+- `cupShrink` 0,15 vers 37,5 / 25 / 37,5 (sans lui : favoris annoncés à 81 %, gagnés à 73 %) ;
+- `unknownCoef` pour les petits clubs sans championnat suivi (0,35 Espagne, 0,25 Italie et Angleterre),
+  coefficients de LaLiga 2, Serie B, Championship, League One, League Two dans LEAGUE_COEF.
+
+Réglé sur 2024-25, testé sur 2025-26 et 2026-27 (jamais vus pendant le réglage).
+Score de Brier (plus bas = mieux) contre une base naïve (fréquences 1N2 de la saison d'avant).
+Prolongation et tirs au but comptent comme un nul (résultat à 90 minutes).
+
+| Coupe | Saisons | Matchs | Moteur | Naïf | Issue la plus probable juste |
+|---|---|---|---|---|---|
+| Coupe du Roi | 2024 (réglage) | 98 | 0,4962 | 0,5314 | 65 % |
+| Coupe du Roi | test | 162 | 0,5373 | 0,5566 | 61 % |
+| Coupe d'Italie | 2024 (réglage) | 25 | 0,5334 | 0,5824 | 60 % |
+| Coupe d'Italie | test | 36 | 0,5812 | 0,6371 | 53 % |
+| FA Cup | 2024 (réglage) | 119 | 0,6006 | 0,6581 | 53 % |
+| FA Cup | test | 168 | 0,5628 | 0,6401 | 60 % |
+
+Calibration sur les saisons de test : favoris annoncés à 70 % ou plus → 77 % annoncé, 76 % réel.
+
+Matchs non publiés : ceux où aucune des deux équipes n'a de championnat suivi (deux petits clubs).
+Les championnats existants ne changent pas (aucun réglage global du moteur touché).
+
+Charge robot (simulateur) : ESPN ~3360 → ~3505 appels par jour (+4 %), 56 → 61 sources.
+Les championnats ajoutés pour la force des clubs (LaLiga 2, Serie B, Championship, League One, League Two
+quand absents) sont « quiet » : relus toutes les 6 h, jamais affichés. Premier remplissage en production :
+~840 appels ESPN, étalés par le robot (compos en pause quelques heures).
+
+Scripts : fetch.mjs (données ESPN), bt/grid*/calib/shrink/final.mjs (tests), preview.mjs (matchs réels de la semaine).
+Aperçu navigateur : test/coupes-preview.mjs (FR/EN, téléphone/PC) — 49 vérifications OK.

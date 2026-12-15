@@ -26,12 +26,13 @@ let MAX_PER_RUN = 4; // 3 jusqu'au 07/12/2026 (offre gratuite : 50 appels sortan
 export function _setMaxPerRun(n) { MAX_PER_RUN = n; } // simulateur seulement (test/lab/charge/charge-robot.mjs)
 
 // Délai souhaité entre deux mises à jour d'une source
-function targetDelay(meta, kind, now) {
+function targetDelay(meta, kind, now, quiet = false) {
   // Saison précédente en erreur : revue dans 7 jours. Sauf un refus passager (403 / 429) en plein remplissage : revue dans 30 min
   // (la pause ESPN protège déjà la source) ; sinon la saison restait à moitié chargée une semaine (2. Bundesliga, 08/12/2026).
   if (meta?.error) return kind === "history" && !(meta.complete === false && /\[(403|429)\]/.test(meta.error)) ? 7 * DAY : 30 * MIN;
   if (!meta || meta.complete === false) return 0;            // saison en cours de remplissage
   if (kind === "history") return 30 * DAY;                    // saison terminée : quasi figée
+  if (quiet) return 6 * HOUR;                                 // championnat non affiché (force des clubs en coupe) : pas de direct
   if (meta.live || (meta.nextTs && meta.nextTs < now + 30 * MIN && meta.nextTs > now - 3 * HOUR)) return 15 * MIN; // match en cours / imminent
   if (meta.nextTs && meta.nextTs < now + DAY) return HOUR;    // match dans les 24 h
   return 3 * HOUR;
@@ -41,12 +42,12 @@ export function pickDue(sources, index, now, waiting = new Set()) {
   return sources
     .map((s) => {
       const k = `${s.src}@${s.season}`, meta = index[k];
-      const overdue = (now - (meta?.updatedAt || 0)) - targetDelay(meta, s.kind, now);
+      const overdue = (now - (meta?.updatedAt || 0)) - targetDelay(meta, s.kind, now, s.quiet);
       // priorité : match en cours ou imminent > saison en cours > historique
       // Pronostics de joueurs qui attendent leur score : la source de ce championnat est relue toutes les 15 min au plus,
       // même si d'autres championnats en direct occupent les places (sinon elle peut rester sans mise à jour pendant des heures)
       const grading = s.kind === "live" && waiting.has(k) && (now - (meta?.updatedAt || 0)) >= 15 * MIN;
-      const urgent = grading || (s.kind === "live" && targetDelay(meta, s.kind, now) === 15 * MIN);
+      const urgent = grading || (s.kind === "live" && targetDelay(meta, s.kind, now, s.quiet) === 15 * MIN);
       // Premier chargement : les compétitions affichées passent avant les sources de secours
       const first = s.main && !meta?.error && (!meta || meta.complete === false);
       // SportAPI : le chargement de l'historique (saison précédente) passe avant tout, même avant les matchs en direct,
@@ -179,8 +180,9 @@ export async function runRobot(env, now = Date.now()) {
     const next = (data.upcoming || []).map((u) => u[3]).filter((t) => t > now - 3 * 3600000).sort((a, b) => a - b)[0] || null;
     const live = (data.upcoming || []).some((u) => /IN_PLAY|PAUSED|LIVE|IN_PROGRESS|HALFTIME|FIRST_HALF|SECOND_HALF/.test(u[4]));
     index[s.k] = { updatedAt: now, lastOk: now, complete: data.complete, nextTs: next, live, finished: data.finished.length, upcoming: data.upcoming.length, changed };
-    // Sources ESPN : dernier match de chaque équipe et noms (pour les compositions)
-    if (s.kind === "live" && s.src.startsWith("espn:")) {
+    // Sources ESPN : dernier match de chaque équipe et noms (pour les compositions). Pas les coupes nationales : les grands clubs y
+    // font tourner leur effectif, la compo d'un match de coupe annoncerait une équipe bis pour le match de championnat suivant
+    if (s.kind === "live" && !s.quiet && s.src.startsWith("espn:") && !Object.values(LEAGUES).some((l) => l.src === s.src && l.needDomestic)) {
       index[`last:${s.k}`] = lastEvents(data);
       index[`names:${s.src.slice(5)}`] = Object.fromEntries(Object.entries(data.teams).map(([id, t]) => [id, t[0]]));
     }

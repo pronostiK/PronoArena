@@ -400,3 +400,11 @@ Objectif conservé : abonnement à **5 €/mois**. Aucun paiement, aucun abonnem
 - Site : petit « 2 » écrit sur la puce de ces deux ligues sur téléphone (le logo de la 2. Bundesliga est celui de la Bundesliga). Cache `?v=dp46`.
 - Aperçu : `node test/ligues2-preview.mjs <dossier>`. Tests : 369 OK.
 - À vérifier après mise en ligne : /status → `espn:ger.2@2026/2025`, `espn:esp.2@2026/2025` remplies (quelques heures), puis vrais logos à l'écran.
+
+## 15/12/2026 — Coupes nationales (branche claude/coupes-nationales)
+- Ajout Coupe du Roi (143), Coupe d'Italie (137), FA Cup (45), source ESPN. Tests sur les saisons passées : test/lab/coupes-nationales/RESULTATS.md.
+- Pourquoi ESPN et pas Bzzoiro : ESPN fournit les deux saisons passées complètes de ces coupes (indispensable pour tester), et c'est déjà la source des championnats qui donnent la force des clubs. Bzzoiro n'est pas joignable depuis les sessions cloud.
+- Prolongation / tirs au but = nul à 90 minutes (Verdict et Arène), via res1N2 dans src/sources.js.
+- Matchs entre deux petits clubs sans championnat suivi : jamais publiés.
+- FA Cup : rien avant le 3e tour (8-11 janvier).
+- Prochaine demande de Kay : tableau de bord privé (visiteurs, inscrits, pronos joués, compétitions les plus vues). Kay veut aussi de l'aide pour la communication.

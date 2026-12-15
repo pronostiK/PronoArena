@@ -1,5 +1,6 @@
 // Tests Duel Prono V7 : robot, pronostics, stats, coupes, face-à-face, état, limites Cloudflare gratuites
-import { NOW, SIM, STRENGTH, installFetch, makeKV, makeD1, calls, DB as WORLD } from "./sim.mjs";
+import { NOW, SIM, STRENGTH, installFetch, makeKV, makeD1, calls, DB as WORLD, AMATEURS } from "./sim.mjs";
+import { res1N2 } from "../src/sources.js";
 import worker from "../src/index.js";
 import { runRobot, pickDue, withStarved } from "../src/robot.js";
 import { robotSources } from "../src/config.js";
@@ -248,14 +249,17 @@ check("Marchés cohérents (sans encaisser + avec BTTS = victoire)", Math.abs(P0
 check("Forme : logos des adversaires", L1.predictions[0].teams.domicile.stats.formeDetail.every((f) => f.logo));
 const C2 = (await get("/league-predictions?leagueId=2")).predictions[0];
 check("Forme en coupe : adversaires de championnat nommés", C2.teams.domicile.stats.formeDetail.every((f) => !/^\d+$/.test(f.adversaire)));
-const L2all = (await get("/league-predictions?leagueId=62")).predictions;
-// Les compositions arrivent équipe par équipe quand aucun match ne se joue : on cherche un match de Ligue 2 dont les deux onze sont là
-let mdL2 = { compositions: {} };
-for (const q of L2all) {
-  const md = await get(`/match-details?matchId=${q.matchId}&source=espn&teamDomId=${q.teams.domicile.id}&teamExtId=${q.teams.exterieur.id}&leagueId=62`);
-  if (md.compositions.domicile?.xi?.length === 11 && md.compositions.exterieur?.xi?.length === 11) { mdL2 = md; break; }
-}
-check("Compositions ESPN (Ligue 2)", mdL2.compositions.domicile?.xi?.length === 11 && mdL2.compositions.exterieur?.xi?.length === 11, mdL2.compositions.domicile?.f);
+// Les compositions arrivent équipe par équipe quand aucun match ne se joue : on cherche un match de Ligue 2 dont les deux onze sont là.
+// (15/12/2026) Cherché aussi après 24 h de plus (section Verdict) : depuis les coupes nationales, le remplissage simulé dure 13 h
+// de plus et la journée de croisière tombe sur d'autres matchs ; les compositions arrivent, un peu plus tard dans la simulation.
+const findL2 = async () => {
+  for (const q of (await get("/league-predictions?leagueId=62")).predictions) {
+    const md = await get(`/match-details?matchId=${q.matchId}&source=espn&teamDomId=${q.teams.domicile.id}&teamExtId=${q.teams.exterieur.id}&leagueId=62`);
+    if (md.compositions.domicile?.xi?.length === 11 && md.compositions.exterieur?.xi?.length === 11) return md;
+  }
+  return null;
+};
+let mdL2 = await findL2();
 const mdL1 = await get(`/match-details?matchId=${p.matchId}&source=football-data&teamDomId=${d.id}&teamExtId=${p.teams.exterieur.id}&leagueId=61`);
 check("Compositions football-data (via correspondance ESPN)", mdL1.compositions.domicile?.xi?.length === 11 || mdL1.compositions.exterieur?.xi?.length === 11);
 console.log(`     info : ${calls.compos} compositions récupérées`);
@@ -266,6 +270,8 @@ const allArchives = () => { const o = {}; for (const [k, v] of env.store) if (k.
 const snap = allArchives();
 const started = Object.entries(snap).filter(([, e]) => e.ts < T);
 for (let i = 0; i < 144; i++) { await tick(env, T); T += 600000; } // 24 h de plus
+mdL2 ||= await findL2();
+check("Compositions ESPN (Ligue 2)", mdL2?.compositions.domicile?.xi?.length === 11 && mdL2?.compositions.exterieur?.xi?.length === 11, mdL2?.compositions.domicile?.f);
 const after = allArchives();
 check("Pronostics figés après le coup d'envoi (jamais modifiés)", started.length >= 10 && started.every(([k, e]) => JSON.stringify(after[k]) === JSON.stringify(e)), `${started.length} matchs vérifiés`);
 const V = await get("/verdict?leagueId=all");
@@ -312,8 +318,8 @@ const UP = await get("/upcoming");
 check("Accueil : tous les matchs des 7 prochains jours, de plusieurs compétitions, triés par date", UP.success && UP.matchs.length >= 20 && new Set(UP.matchs.map((m) => m.leagueId)).size >= 6 && UP.matchs.every((m, i) => (i === 0 || Date.parse(m.date) >= Date.parse(UP.matchs[i - 1].date)) && Date.parse(m.date) < SIM.now + 7 * 86400000 && Math.abs(m.poisson.proba1 + m.poisson.probaN + m.poisson.proba2 - 1) < 0.01 && m.teams.domicile.name), `${UP.matchs.length} matchs, ${new Set(UP.matchs.map((m) => m.leagueId)).size} compétitions`);
 { const l1 = (await get("/league-predictions?leagueId=61")).predictions, next = LG.competitions.find((c) => c.id === 61).prochain;
   check("Compétitions : date du prochain match fournie pour le tri", LG.competitions.filter((c) => c.matchsAVenir > 0).every((c) => c.prochain) && Date.parse(next) === Math.min(...l1.map((p) => Date.parse(p.date)).filter((t) => t > SIM.now - 3 * 3600000)), next); }
-check("Chaque compétition a son logo", LG.competitions.every((c) => /^https:\/\/a\.espncdn\.com\/i\/leaguelogos\/soccer\/500\/\d+\.png$/.test(c.logo)) && new Set(LG.competitions.map((c) => c.logo)).size === 24);
-check("Liste des compétitions avec matchs à venir", LG.competitions.length === 24 && LG.competitions.find((c) => c.id === 71)?.matchsAVenir > 0, "Brésil inclus");
+check("Chaque compétition a son logo", LG.competitions.every((c) => /^https:\/\/a\.espncdn\.com\/i\/leaguelogos\/soccer\/500\/\d+\.png$/.test(c.logo)) && new Set(LG.competitions.map((c) => c.logo)).size === 27);
+check("Liste des compétitions avec matchs à venir", LG.competitions.length === 27 && LG.competitions.find((c) => c.id === 71)?.matchsAVenir > 0, "Brésil inclus");
 {
   const ksa = LG.competitions.find((c) => c.id === 307), P = (await get("/league-predictions?leagueId=307")).predictions || [];
   check("Arabie saoudite : compétition listée avec logo et matchs à venir", ksa?.matchsAVenir > 0 && /^https:\/\/.+2488\.png$/.test(ksa?.logo || ""), JSON.stringify(ksa));
@@ -322,6 +328,18 @@ check("Liste des compétitions avec matchs à venir", LG.competitions.length ===
   check("Serie B : pronostics calculés avec logos des clubs (adresses)", PB.length > 0 && PB.every((p) => /^https?:\/\//.test(p.teams?.domicile?.logo || "") && /^https?:\/\//.test(p.teams?.exterieur?.logo || "")), `${PB.length} matchs`);
   check("Arabie saoudite : pronostics calculés avec logos des clubs (adresses)", P.length > 0 && P.every((p) => /^https?:\/\//.test(p.teams?.domicile?.logo || "") && /^https?:\/\//.test(p.teams?.exterieur?.logo || "")), `${P.length} matchs`);
 }
+// Coupes nationales (15/12/2026) : Coupe du Roi, Coupe d'Italie, FA Cup
+console.log("\n— Coupes nationales —");
+for (const [id, code, src, nom] of [[143, "cdr", "espn:esp.copa_del_rey", "Coupe du Roi"], [137, "ci", "espn:ita.coppa_italia", "Coupe d'Italie"], [45, "fa", "espn:eng.fa", "FA Cup"]]) {
+  const c = LG.competitions.find((x) => x.id === id), P = (await get(`/league-predictions?leagueId=${id}`)).predictions || [];
+  const am = AMATEURS[code], amAm = (WORLD[`${src}@2026`] || []).filter((m) => m.ts > SIM.now && am.has(m.h) && am.has(m.a)).length;
+  check(`${nom} : listée avec son logo, matchs calculés`, c?.coupe && /^https:\/\/a\.espncdn\.com\/.+\.png$/.test(c.logo) && P.length > 0, `${P.length} matchs`);
+  check(`${nom} : jamais un match entre deux petits clubs sans championnat suivi`, amAm > 0 && P.every((p) => !(am.has(p.teams.domicile.id) && am.has(p.teams.exterieur.id))), `${amAm} matchs de ce type écartés`);
+  check(`${nom} : probabilités cohérentes et moteur « coupe + championnats »`, P.every((p) => Math.abs(p.poisson.proba1 + p.poisson.probaN + p.poisson.proba2 - 1) < 0.003));
+  const fav = P.find((p) => !am.has(p.teams.domicile.id) && am.has(p.teams.exterieur.id)) || P.find((p) => am.has(p.teams.domicile.id) && !am.has(p.teams.exterieur.id));
+  if (fav) { const proClubHome = !am.has(fav.teams.domicile.id); check(`${nom} : le club pro est favori contre un petit club`, proClubHome ? fav.poisson.proba1 > fav.poisson.proba2 : fav.poisson.proba2 > fav.poisson.proba1, `${fav.teams.domicile.name} – ${fav.teams.exterieur.name} : ${(fav.poisson.proba1 * 100).toFixed(0)} / ${(fav.poisson.proba2 * 100).toFixed(0)}`); }
+}
+check("Prolongation : un match gagné après prolongation compte nul à la 90e", res1N2(2, 1, true) === "N" && res1N2(2, 1) === "1" && res1N2(0, 1) === "2" && res1N2(1, 1) === "N");
 
 // ---- 6. Panne football-data : bascule sur ESPN ----
 console.log("\n— Secours —");

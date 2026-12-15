@@ -3,7 +3,7 @@
 // à partir des données préparées par le robot (aucun appel API ici)
 // ============================================================
 import { LEAGUES, LEAGUE_COEF, MODEL, VERSION, BACKUP_AFTER_MS } from "./config.js";
-import { kvGet, srcKey, toFinished, toUpcoming } from "./sources.js";
+import { kvGet, srcKey, toFinished, toUpcoming, res1N2 } from "./sources.js";
 import { SUIVI_LEAGUES, SUIVI_X, blendXg, SUIVI_V, withWindow } from "./suivi.js";
 import { XGX_LEAGUES, xgRows } from "./xghist.js";
 import { buildModel, computeTeamRatings, computeElo, teamStats, leagueTable, groupTables, calculate_match_prediction } from "./model.js";
@@ -154,10 +154,12 @@ export async function buildLeague(env, leagueId, season, now = Date.now(), index
     m7fin = bl.finished;
     model = { ...computeTeamRatings(bl.finished, { newcomers }), elo: computeElo(finishedAll), cornersMatchs: bl.n };
   } else model = buildModel(finishedAll, { newcomers, priorMatches: tune.priorMatches, recentWeight: tune.recentWeight });
+  // Coupes nationales : moyenne de buts fixe (celle des matchs de coupe est faussée par les écarts de niveau)
+  if (lg.cupAvg) { model.avgHome = lg.cupAvg[0]; model.avgAway = lg.cupAvg[1]; }
 
   // Coupes : forces en championnat de chaque équipe. Ligue des champions : écart de niveau entre championnats accentué
   // (coefficient à la puissance lg.coefPower, 1,5) ; mesuré sur 420 matchs (test/lab/RESULTATS-CDC-COEF.md). Inconnu : inchangé.
-  const unknownCoef = MODEL.unknownLeagueCoef ** (lg.coefPower ?? 1); // équipe sans championnat connu : même échelle que les autres
+  const unknownCoef = (lg.unknownCoef ?? MODEL.unknownLeagueCoef) ** (lg.coefPower ?? 1); // équipe sans championnat connu : même échelle que les autres
   const leagueCoef = (d) => (LEAGUE_COEF[d] !== undefined ? LEAGUE_COEF[d] ** (lg.coefPower ?? 1) : unknownCoef);
   let domestic = null;
   const formePool = [...finishedCur];
@@ -215,13 +217,14 @@ export async function buildLeague(env, leagueId, season, now = Date.now(), index
   const names = { ...extraNames, ...(prev?.teams || {}), ...cur.teams };
 
   const national = lg.national ? await nationalContext(env, finishedCur, cur.teams) : null;
-  const allUpcoming = toUpcoming(cur, provider).sort((a, b) => a.ts - b.ts);
+  // Coupes nationales : seulement les matchs dont au moins un club a un championnat suivi (tout ou rien pour les autres)
+  const allUpcoming = toUpcoming(cur, provider).filter((m) => !lg.needDomestic || (domestic && (domestic.has(String(m.teamDomId)) || domestic.has(String(m.teamExtId))))).sort((a, b) => a.ts - b.ts);
   const upcoming = allUpcoming.slice(0, 10);
   // Suivi M0 / M7 (validation de l'auditeur, 20/11/2026) : ancien moteur recalculé à côté, sans rien changer au moteur en production
   const model0 = SUIVI_LEAGUES.has(+leagueId) && env.DB ? buildModel(finishedAll) : null;
   const suivi = [];
   const predictions = upcoming.map((m) => {
-    const p = calculate_match_prediction(m, { model, leagueId, season, domestic, national, cupElo, eloMix: !lg.cup && !lg.national, eloAlpha: tune.eloAlpha });
+    const p = calculate_match_prediction(m, { model, leagueId, season, domestic, national, cupElo, eloMix: !lg.cup && !lg.national, eloAlpha: tune.eloAlpha, shrink: lg.cupShrink });
     if (model0) {
       const p0 = calculate_match_prediction(m, { model: model0, leagueId, season, domestic, national });
       suivi.push({ match: p.matchId, ts: Date.parse(p.date), dom: p.teams.domicile.name, ext: p.teams.exterieur.name,
@@ -366,13 +369,13 @@ export async function buildVerdict(env, leagueIds, season, now = Date.now(), day
     const scores = new Map();
     for (const s of [lg.src, lg.backup].filter(Boolean)) {
       const data = await kvGet(env, srcKey(s, season));
-      for (const f of data?.finished || []) scores.set(String(f[0]), [f[3], f[4]]);
+      for (const f of data?.finished || []) scores.set(String(f[0]), [f[3], f[4], f[6] === "aet"]);
     }
     for (const e of Object.values(archive)) {
       const sc = scores.get(String(e.id));
       if (!sc || now - e.ts > days * 86400000) continue;
-      const [hg, ag] = sc;
-      const res = hg > ag ? "1" : hg < ag ? "2" : "N";
+      const [hg, ag, aet] = sc;
+      const res = res1N2(hg, ag, aet);
       const resDC = res === "N" ? "X" : res; // les doubles chances s'écrivent avec « X » pour le nul (1X, X2, 12)
       const prono = pick1N2(e.p), dc = dcOf(e.p);
       const fon = e.ts >= fonDepuis ? favOuNul(e.p) : null;

@@ -85,7 +85,8 @@ async function espnDay(league, ts) {
     const t = Date.parse(ev.date);
     if (type.completed) {
       const hg = parseInt(h.score, 10), ag = parseInt(a.score, 10);
-      if (Number.isFinite(hg) && Number.isFinite(ag)) finished.push([ev.id, String(h.id), String(a.id), hg, ag, t]);
+      // Après prolongation (AET), le score inclut les buts de la prolongation : le match était nul à la 90e (7e case « aet »)
+      if (Number.isFinite(hg) && Number.isFinite(ag)) finished.push([ev.id, String(h.id), String(a.id), hg, ag, t, ...(type.name === "STATUS_FINAL_AET" ? ["aet"] : [])]);
     } else upcoming.push([ev.id, String(h.id), String(a.id), t, type.name || "STATUS_SCHEDULED"]);
   }
   return { teams, finished, upcoming };
@@ -252,6 +253,8 @@ export async function refreshSource(env, src, season, now = Date.now(), extra = 
 }
 
 // Conversion du format compact vers les objets du moteur
+// Résultat 1N2 à la 90e minute (prolongation = nul)
+export const res1N2 = (hg, ag, aet = false) => (aet ? "N" : hg > ag ? "1" : hg < ag ? "2" : "N");
 export const toFinished = (s) => (s?.finished || []).map(([id, homeId, awayId, hg, ag, ts]) => ({ id, homeId, awayId, hg, ag, ts, season: s.season }));
 export const toUpcoming = (s, provider) => (s?.upcoming || []).map(([matchId, h, a, ts, status]) => ({
   matchId, teamDomId: h, teamExtId: a,

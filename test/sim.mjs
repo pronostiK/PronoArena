@@ -27,6 +27,8 @@ export const LEAGUE_TEAMS = {
 for (const [id, n] of [[16, 18], [5, 16], [88, 12]]) LEAGUE_TEAMS[`sp:${id}`] = teams(`s${id}_`, n, 1.8, 0.75);
 // ESPN domestiques : on réutilise d'autres ids (fournisseur différent)
 for (const k of ["eng.1", "esp.1", "ita.1", "ger.1", "fra.1", "por.1", "ned.1", "bel.1", "tur.1", "sco.1", "eng.2", "bra.1"]) LEAGUE_TEAMS[`espn:${k}`] = teams(`x${k.replace(".", "")}_`, 18, 1.9, 0.85);
+// 3e et 4e divisions anglaises (FA Cup)
+LEAGUE_TEAMS["espn:eng.3"] = teams("x3_", 24, 1.4, 0.45); LEAGUE_TEAMS["espn:eng.4"] = teams("x4_", 24, 1.3, 0.33);
 
 const expected = (h, a) => [1.45 * STRENGTH[h] / STRENGTH[a] ** 0.8, 1.15 * STRENGTH[a] / STRENGTH[h] ** 0.8];
 
@@ -62,6 +64,19 @@ for (const [fd, es] of Object.entries(MIRROR)) {
   LEAGUE_TEAMS[es] = LEAGUE_TEAMS[fd].map((id) => { STRENGTH["e" + id] = STRENGTH[id]; return "e" + id; });
   for (const y of [2025, 2026]) DB[`${es}@${y}`] = DB[`${fd}@${y}`].map((m) => ({ ...m, id: "E" + m.id, h: "e" + m.h, a: "e" + m.a }));
 }
+// Coupes nationales (ESPN) : clubs des championnats suivis + petits clubs amateurs (aucun championnat suivi)
+export const AMATEURS = {};
+function nationalCup(code, leagues) {
+  const am = Array.from({ length: 8 }, (_, i) => { const id = `am_${code}_${i}`; STRENGTH[id] = 0.35; return id; });
+  AMATEURS[code] = new Set(am);
+  const ids = [...leagues.flatMap((l) => LEAGUE_TEAMS[l].slice(0, 5)), ...am];
+  // comme en vrai, les tours se jouent en semaine, le soir, tous à la même heure (un mercredi sur deux, 20 h UTC)
+  const WEEK = 7 * 86400000, W0 = Date.UTC(2026, 8, 30, 20); // mercredi 30/09/2026
+  return playSeason(ids, Date.UTC(2026, 9, 1), Date.UTC(2027, 3, 30), 0.25, NOW).map((m) => ({ ...m, id: `${code}-${m.id}`, ts: W0 + Math.round((m.ts - W0) / (2 * WEEK)) * 2 * WEEK }));
+}
+DB["espn:esp.copa_del_rey@2026"] = nationalCup("cdr", ["espn:esp.1", "espn:esp.2"]);
+DB["espn:ita.coppa_italia@2026"] = nationalCup("ci", ["espn:ita.1", "espn:ita.2"]);
+DB["espn:eng.fa@2026"] = nationalCup("fa", ["espn:eng.1", "espn:eng.2", "espn:eng.3", "espn:eng.4"]);
 DB["fd:CL@2026"] = cup(["fd:PL", "fd:PD", "fd:SA", "fd:BL1", "fd:FL1", "fd:PPL", "fd:DED"], 36);
 DB["espn:uefa.champions@2026"] = cup(["espn:eng.1", "espn:esp.1", "espn:ita.1", "espn:ger.1", "espn:fra.1"], 36);
 DB["espn:uefa.europa@2026"] = cup(["espn:eng.1", "espn:esp.1", "espn:ita.1", "espn:ger.1", "espn:fra.1", "espn:por.1", "espn:ned.1", "espn:bel.1", "espn:tur.1"], 36);

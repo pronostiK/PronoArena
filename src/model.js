@@ -281,6 +281,13 @@ export function calculate_match_prediction(match, ctx) {
     poisson = calculate_poisson_match(lambdaDom, lambdaExt, MODEL.rho, base.map((p, i) => (1 - al) * (p / tb) + al * e[i]));
     eloD = ctx.cupElo.get(String(match.teamDomId)); eloE = ctx.cupElo.get(String(match.teamExtId)); sourceCalc += "+elo";
   }
+  // Coupes nationales (15/12/2026) : le moteur était trop sûr de ses favoris (annoncés à 81 %, gagnants à 73 %) ; probabilités
+  // rapprochées d'une issue neutre (37,5 / 25 / 37,5), part ctx.shrink réglée sur 2024-25 (test/lab/coupes-nationales/RESULTATS.md)
+  if (ctx.shrink) {
+    const N = [0.375, 0.25, 0.375], s = ctx.shrink;
+    const base = [poisson.proba1, poisson.probaN, poisson.proba2], tb = base.reduce((a, b) => a + b, 0);
+    poisson = calculate_poisson_match(lambdaDom, lambdaExt, MODEL.rho, base.map((p, i) => (1 - s) * (p / tb) + s * N[i]));
+  }
   const cote = (p) => (p > 0 ? Math.round((1 / p) * 100) / 100 : null);
 
   return {

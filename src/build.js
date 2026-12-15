@@ -97,6 +97,8 @@ function sameClub(name, names) {
 
 // Onglet Classement (13/12/2026) : championnat de chaque club d'une coupe d'Europe, retrouvé dans les classements déjà calculés
 // (même fournisseur : même identifiant ; sinon même nom). Premières divisions d'abord. Rien si le club n'est dans aucun de nos championnats.
+// Premiers tours d'une coupe non publiés (lg.cupFromMonth, mois 1-12) : de juillet jusqu'au mois précédent
+export const cupRoundOpen = (lg, ts) => { if (!lg.cupFromMonth) return true; const m = new Date(ts).getUTCMonth() + 1; return m < 7 || m >= lg.cupFromMonth; };
 export async function domesticTables(env, season) {
   const ids = Object.entries(LEAGUES).filter(([, l]) => !l.cup && !l.national).map(([id]) => Number(id));
   const out = [];
@@ -218,7 +220,7 @@ export async function buildLeague(env, leagueId, season, now = Date.now(), index
 
   const national = lg.national ? await nationalContext(env, finishedCur, cur.teams) : null;
   // Coupes nationales : seulement les matchs dont au moins un club a un championnat suivi (tout ou rien pour les autres)
-  const allUpcoming = toUpcoming(cur, provider).filter((m) => !lg.needDomestic || (domestic && (domestic.has(String(m.teamDomId)) || domestic.has(String(m.teamExtId))))).sort((a, b) => a.ts - b.ts);
+  const allUpcoming = toUpcoming(cur, provider).filter((m) => cupRoundOpen(lg, m.ts) && (!lg.needDomestic || (domestic && (domestic.has(String(m.teamDomId)) || domestic.has(String(m.teamExtId)))))).sort((a, b) => a.ts - b.ts);
   const upcoming = allUpcoming.slice(0, 10);
   // Suivi M0 / M7 (validation de l'auditeur, 20/11/2026) : ancien moteur recalculé à côté, sans rien changer au moteur en production
   const model0 = SUIVI_LEAGUES.has(+leagueId) && env.DB ? buildModel(finishedAll) : null;

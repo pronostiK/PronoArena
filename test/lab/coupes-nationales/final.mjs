@@ -2,7 +2,8 @@ const [RAW, SRC] = process.argv.slice(2);
 process.argv = [process.argv[0], "x", RAW, SRC];
 const { run, mean } = await import("./bt.mjs");
 const N = [0.375, 0.25, 0.375], s = 0.15;
-const CFG = { "esp.copa_del_rey": ["Coupe du Roi", { "esp.1": 0.96, "esp.2": 0.6, unknown: 0.35 }], "ita.coppa_italia": ["Coupe d'Italie", { "ita.1": 0.94, "ita.2": 0.6, unknown: 0.25 }], "eng.fa": ["FA Cup", { "eng.1": 1, "eng.2": 0.6, "eng.3": 0.442, "eng.4": 0.325, unknown: 0.25 }] };
+const CFG = { "esp.copa_del_rey": ["Coupe du Roi", { "esp.1": 0.96, "esp.2": 0.6, unknown: 0.35 }], "ita.coppa_italia": ["Coupe d'Italie", { "ita.1": 0.94, "ita.2": 0.6, unknown: 0.25 }], "eng.fa": ["FA Cup", { "eng.1": 1, "eng.2": 0.6, "eng.3": 0.442, "eng.4": 0.325, unknown: 0.25 }], "eng.league_cup": ["League Cup", { "eng.1": 1, "eng.2": 0.6, "eng.3": 0.442, "eng.4": 0.325, unknown: 0.25 }] };
+if (process.env.ONLY) for (const k of Object.keys(CFG)) if (!process.env.ONLY.split(",").includes(k)) delete CFG[k];
 const br = (p, k) => p.reduce((a, v, i) => a + (v - (i === k ? 1 : 0)) ** 2, 0);
 const out = [];
 for (const [cup, [nom, coefs]] of Object.entries(CFG)) {

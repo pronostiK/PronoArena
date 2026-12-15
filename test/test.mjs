@@ -3,7 +3,8 @@ import { NOW, SIM, STRENGTH, installFetch, makeKV, makeD1, calls, DB as WORLD, A
 import { res1N2 } from "../src/sources.js";
 import worker from "../src/index.js";
 import { runRobot, pickDue, withStarved } from "../src/robot.js";
-import { robotSources } from "../src/config.js";
+import { robotSources, LEAGUES } from "../src/config.js";
+import { cupRoundOpen } from "../src/build.js";
 import { calculate_poisson_match, buildModel, calculate_match_prediction, teamStats, computeTeamRatings, leagueTable } from "../src/model.js";
 import { weekOf, pointsFor } from "../src/arena.js";
 import { nationName, nationsPredict, fitLambdas, applyResults } from "../src/nations.js";
@@ -271,6 +272,8 @@ const snap = allArchives();
 const started = Object.entries(snap).filter(([, e]) => e.ts < T);
 for (let i = 0; i < 144; i++) { await tick(env, T); T += 600000; } // 24 h de plus
 mdL2 ||= await findL2();
+// (15/12/2026) League Cup : une source de plus, les onze arrivent encore un peu plus tard → jusqu'à 12 h de plus si besoin
+for (let i = 0; !mdL2 && i < 72; i++) { await tick(env, T); T += 600000; if (i % 6 === 5) mdL2 = await findL2(); }
 check("Compositions ESPN (Ligue 2)", mdL2?.compositions.domicile?.xi?.length === 11 && mdL2?.compositions.exterieur?.xi?.length === 11, mdL2?.compositions.domicile?.f);
 const after = allArchives();
 check("Pronostics figés après le coup d'envoi (jamais modifiés)", started.length >= 10 && started.every(([k, e]) => JSON.stringify(after[k]) === JSON.stringify(e)), `${started.length} matchs vérifiés`);
@@ -318,8 +321,8 @@ const UP = await get("/upcoming");
 check("Accueil : tous les matchs des 7 prochains jours, de plusieurs compétitions, triés par date", UP.success && UP.matchs.length >= 20 && new Set(UP.matchs.map((m) => m.leagueId)).size >= 6 && UP.matchs.every((m, i) => (i === 0 || Date.parse(m.date) >= Date.parse(UP.matchs[i - 1].date)) && Date.parse(m.date) < SIM.now + 7 * 86400000 && Math.abs(m.poisson.proba1 + m.poisson.probaN + m.poisson.proba2 - 1) < 0.01 && m.teams.domicile.name), `${UP.matchs.length} matchs, ${new Set(UP.matchs.map((m) => m.leagueId)).size} compétitions`);
 { const l1 = (await get("/league-predictions?leagueId=61")).predictions, next = LG.competitions.find((c) => c.id === 61).prochain;
   check("Compétitions : date du prochain match fournie pour le tri", LG.competitions.filter((c) => c.matchsAVenir > 0).every((c) => c.prochain) && Date.parse(next) === Math.min(...l1.map((p) => Date.parse(p.date)).filter((t) => t > SIM.now - 3 * 3600000)), next); }
-check("Chaque compétition a son logo", LG.competitions.every((c) => /^https:\/\/a\.espncdn\.com\/i\/leaguelogos\/soccer\/500\/\d+\.png$/.test(c.logo)) && new Set(LG.competitions.map((c) => c.logo)).size === 27);
-check("Liste des compétitions avec matchs à venir", LG.competitions.length === 27 && LG.competitions.find((c) => c.id === 71)?.matchsAVenir > 0, "Brésil inclus");
+check("Chaque compétition a son logo", LG.competitions.every((c) => /^https:\/\/a\.espncdn\.com\/i\/leaguelogos\/soccer\/500\/\d+\.png$/.test(c.logo)) && new Set(LG.competitions.map((c) => c.logo)).size === 28);
+check("Liste des compétitions avec matchs à venir", LG.competitions.length === 28 && LG.competitions.find((c) => c.id === 71)?.matchsAVenir > 0, "Brésil inclus");
 {
   const ksa = LG.competitions.find((c) => c.id === 307), P = (await get("/league-predictions?leagueId=307")).predictions || [];
   check("Arabie saoudite : compétition listée avec logo et matchs à venir", ksa?.matchsAVenir > 0 && /^https:\/\/.+2488\.png$/.test(ksa?.logo || ""), JSON.stringify(ksa));
@@ -330,7 +333,7 @@ check("Liste des compétitions avec matchs à venir", LG.competitions.length ===
 }
 // Coupes nationales (15/12/2026) : Coupe du Roi, Coupe d'Italie, FA Cup
 console.log("\n— Coupes nationales —");
-for (const [id, code, src, nom] of [[143, "cdr", "espn:esp.copa_del_rey", "Coupe du Roi"], [137, "ci", "espn:ita.coppa_italia", "Coupe d'Italie"], [45, "fa", "espn:eng.fa", "FA Cup"]]) {
+for (const [id, code, src, nom] of [[143, "cdr", "espn:esp.copa_del_rey", "Coupe du Roi"], [137, "ci", "espn:ita.coppa_italia", "Coupe d'Italie"], [45, "fa", "espn:eng.fa", "FA Cup"], [48, "lc", "espn:eng.league_cup", "League Cup"]]) {
   const c = LG.competitions.find((x) => x.id === id), P = (await get(`/league-predictions?leagueId=${id}`)).predictions || [];
   const am = AMATEURS[code], amAm = (WORLD[`${src}@2026`] || []).filter((m) => m.ts > SIM.now && am.has(m.h) && am.has(m.a)).length;
   check(`${nom} : listée avec son logo, matchs calculés`, c?.coupe && /^https:\/\/a\.espncdn\.com\/.+\.png$/.test(c.logo) && P.length > 0, `${P.length} matchs`);
@@ -339,6 +342,7 @@ for (const [id, code, src, nom] of [[143, "cdr", "espn:esp.copa_del_rey", "Coupe
   const fav = P.find((p) => !am.has(p.teams.domicile.id) && am.has(p.teams.exterieur.id)) || P.find((p) => am.has(p.teams.domicile.id) && !am.has(p.teams.exterieur.id));
   if (fav) { const proClubHome = !am.has(fav.teams.domicile.id); check(`${nom} : le club pro est favori contre un petit club`, proClubHome ? fav.poisson.proba1 > fav.poisson.proba2 : fav.poisson.proba2 > fav.poisson.proba1, `${fav.teams.domicile.name} – ${fav.teams.exterieur.name} : ${(fav.poisson.proba1 * 100).toFixed(0)} / ${(fav.poisson.proba2 * 100).toFixed(0)}`); }
 }
+check("League Cup : premiers tours (août-septembre) non publiés, octobre à juin publiés", !cupRoundOpen(LEAGUES[48], Date.UTC(2026, 7, 26)) && !cupRoundOpen(LEAGUES[48], Date.UTC(2026, 8, 23)) && cupRoundOpen(LEAGUES[48], Date.UTC(2026, 11, 16)) && cupRoundOpen(LEAGUES[48], Date.UTC(2027, 1, 4)) && cupRoundOpen(LEAGUES[45], Date.UTC(2026, 7, 26)));
 check("Prolongation : un match gagné après prolongation compte nul à la 90e", res1N2(2, 1, true) === "N" && res1N2(2, 1) === "1" && res1N2(0, 1) === "2" && res1N2(1, 1) === "N");
 
 // ---- 6. Panne football-data : bascule sur ESPN ----

@@ -104,6 +104,10 @@ export const LEAGUES = {
   143: { name: "Coupe du Roi", logo: logo(80), country: "Espagne", src: "espn:esp.copa_del_rey", cup: true, domestic: ["espn:esp.1", "espn:esp.2"], unknownCoef: 0.35, cupAvg: [1.4, 1.15], cupShrink: 0.15, needDomestic: true },
   137: { name: "Coupe d'Italie", logo: logo(2192), country: "Italie", src: "espn:ita.coppa_italia", cup: true, domestic: ["espn:ita.1", "espn:ita.2"], unknownCoef: 0.25, cupAvg: [1.4, 1.15], cupShrink: 0.15, needDomestic: true },
   45: { name: "FA Cup", logo: logo(40), country: "Angleterre", src: "espn:eng.fa", cup: true, domestic: ["espn:eng.1", "espn:eng.2", "espn:eng.3", "espn:eng.4"], unknownCoef: 0.25, cupAvg: [1.4, 1.15], cupShrink: 0.15, needDomestic: true },
+  // League Cup (15/12/2026) : mêmes réglages que la FA Cup. Les premiers tours (août-septembre) ne sont pas publiés (cupFromMonth) :
+  // en début de saison, les championnats ont trop peu de matchs et le moteur fait moins bien qu'au hasard (Brier 0,674 contre 0,637).
+  // D'octobre à la finale : Brier 0,5736 contre 0,6055 (43 matchs, 2024-25 à 2026-27).
+  48: { name: "League Cup", logo: logo(41), country: "Angleterre", src: "espn:eng.league_cup", cup: true, domestic: ["espn:eng.1", "espn:eng.2", "espn:eng.3", "espn:eng.4"], unknownCoef: 0.25, cupAvg: [1.4, 1.15], cupShrink: 0.15, needDomestic: true, cupFromMonth: 10 },
   5: { name: "Ligue des Nations", logo: logo(2395), country: "Europe", src: "espn:uefa.nations", cup: true, national: true },
   15: { name: "Coupe du monde", logo: logo(4), country: "Monde", src: "fd:WC", cup: true, national: true, robot: false },
   // SportAPI (sportapi.ai) : la clé « sp:<id> » est l'identifiant de la compétition chez SportAPI

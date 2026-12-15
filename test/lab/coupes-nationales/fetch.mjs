@@ -1,7 +1,7 @@
 // Télécharge jour par jour les scoreboards ESPN (sortie : raw/<ligue>.jsonl, une ligne par match)
 import fs from "node:fs";
 const OUT = process.argv[2];
-const LEAGUES = ["esp.copa_del_rey", "ita.coppa_italia", "eng.fa", "esp.1", "esp.2", "ita.1", "ita.2", "eng.1", "eng.2", "eng.3", "eng.4"];
+const LEAGUES = process.env.LEAGUES ? process.env.LEAGUES.split(",") : ["esp.copa_del_rey", "ita.coppa_italia", "eng.fa", "esp.1", "esp.2", "ita.1", "ita.2", "eng.1", "eng.2", "eng.3", "eng.4"];
 const start = Date.UTC(2024, 6, 1), end = Date.UTC(2026, 11, 15);
 const ymd = (t) => new Date(t).toISOString().slice(0, 10).replace(/-/g, "");
 const jobs = [];

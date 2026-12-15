@@ -34,7 +34,7 @@ const OUT = process.argv[2] || "/tmp";
 const browser = await chromium.launch();
 const errors = [], checks = [];
 const LG = await api("/leagues");
-const CUPS = [[143, "coupe-du-roi", /Coupe du Roi/i, /Copa del Rey/i, /Espagne/i, /Spain/i, 80], [137, "coupe-italie", /Coupe d'Italie/i, /Coppa Italia/i, /Italie/i, /Italy/i, 2192], [45, "fa-cup", /FA Cup/i, /FA Cup/i, /Angleterre/i, /England/i, 40]];
+const CUPS = [[143, "coupe-du-roi", /Coupe du Roi/i, /Copa del Rey/i, /Espagne/i, /Spain/i, 80], [137, "coupe-italie", /Coupe d'Italie/i, /Coppa Italia/i, /Italie/i, /Italy/i, 2192], [45, "fa-cup", /FA Cup/i, /FA Cup/i, /Angleterre/i, /England/i, 40], [48, "league-cup", /League Cup/i, /League Cup/i, /Angleterre/i, /England/i, 41]];
 for (const [id] of CUPS) { const c = LG.competitions.find((x) => x.id === id); checks.push([`/leagues ${id}`, c?.matchsAVenir > 0 && c.coupe, JSON.stringify(c)]); }
 for (const [lang, w, h, tag] of [["fr", 390, 844, "telephone"], ["fr", 1440, 900, "pc"], ["en", 390, 844, "telephone-en"], ["en", 1440, 900, "pc-en"]]) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2, locale: lang === "fr" ? "fr-FR" : "en-GB", timezoneId: "Europe/Paris" });

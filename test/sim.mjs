@@ -77,6 +77,7 @@ function nationalCup(code, leagues) {
 DB["espn:esp.copa_del_rey@2026"] = nationalCup("cdr", ["espn:esp.1", "espn:esp.2"]);
 DB["espn:ita.coppa_italia@2026"] = nationalCup("ci", ["espn:ita.1", "espn:ita.2"]);
 DB["espn:eng.fa@2026"] = nationalCup("fa", ["espn:eng.1", "espn:eng.2", "espn:eng.3", "espn:eng.4"]);
+DB["espn:eng.league_cup@2026"] = nationalCup("lc", ["espn:eng.1", "espn:eng.2", "espn:eng.3", "espn:eng.4"]);
 DB["fd:CL@2026"] = cup(["fd:PL", "fd:PD", "fd:SA", "fd:BL1", "fd:FL1", "fd:PPL", "fd:DED"], 36);
 DB["espn:uefa.champions@2026"] = cup(["espn:eng.1", "espn:esp.1", "espn:ita.1", "espn:ger.1", "espn:fra.1"], 36);
 DB["espn:uefa.europa@2026"] = cup(["espn:eng.1", "espn:esp.1", "espn:ita.1", "espn:ger.1", "espn:fra.1", "espn:por.1", "espn:ned.1", "espn:bel.1", "espn:tur.1"], 36);

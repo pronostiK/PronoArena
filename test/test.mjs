@@ -607,6 +607,15 @@ console.log("\n— Arène —");
     const L61 = await call("/league-predictions?leagueId=61", { token: s1.token }), m61 = L61.predictions?.[0];
     const rm = m61 ? await tryChat(C, { question: "Et ce match ?", leagueId: 61, matchId: m61.matchId }, s1.token) : null;
     check("Chat IA : sur la page d'un duel, le match ouvert est dans le contexte (probabilités du site)", rm?.success && sent.system.includes("Match ouvert par le joueur") && sent.system.includes(m61.teams.domicile.name), sent?.system?.slice(-400));
+    { // 15/12/2026 : recherche web en pause (pause_turn) reprise, réponse vide → nouvelle demande sans recherche, jamais « pas de réponse »
+      const seq = []; let k = 0;
+      const fake2 = async (url, init) => { const b = JSON.parse(init.body); seq.push(b); k++;
+        if (k === 1) return new Response(JSON.stringify({ content: [{ type: "server_tool_use", id: "s1", name: "web_search", input: { query: "Liverpool blessés" } }], stop_reason: "pause_turn" }), { status: 200 });
+        if (k === 2) return new Response(JSON.stringify({ content: [{ type: "thinking", thinking: "" }], stop_reason: "max_tokens" }), { status: 200 });
+        return new Response(JSON.stringify({ content: [{ type: "text", text: "Salah est incertain." }], stop_reason: "end_turn" }), { status: 200 }); };
+      const r2 = await handleChat(C, req({ question: "Les absents de Liverpool ?" }, s1.token), t, fake2);
+      check("Chat IA : pause de la recherche web reprise, puis réponse vide rattrapée sans recherche web", r2.reponse === "Salah est incertain." && seq.length === 3 && seq[1].messages.at(-1).role === "assistant" && seq[1].messages.at(-1).content[0].type === "server_tool_use" && seq[1].tools && !seq[2].tools && seq[0].max_tokens >= 4000 && seq[0].output_config?.effort === "low", JSON.stringify(seq.map((b) => [b.messages.length, !!b.tools])));
+    }
     { const { listContext } = await import("../src/chat.js"); const T0 = Date.UTC(2026, 11, 13, 13, 45);
       const mk = (id, iso) => ({ matchId: id, leagueId: 135, date: iso, teams: { domicile: { name: "SS Lazio" }, exterieur: { name: "AS Roma" } }, poisson: { proba1: 0.4, probaN: 0.3, proba2: 0.3 } });
       const txt = listContext({ matchs: [mk("1", "2026-12-13T11:30:00Z"), mk("2", "2026-12-12T09:00:00Z")] }, T0, { "135:1": { d: 2, e: 1, etat: "fin" } });

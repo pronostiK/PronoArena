@@ -415,3 +415,4 @@ Objectif conservé : abonnement à **5 €/mois**. Aucun paiement, aucun abonnem
 - Test Compositions Ligue 2 : jusqu'à 12 h simulées de plus si besoin (chaque nouvelle source décale le remplissage du simulateur).
 - (15/12, suite) Écussons des coupes ESPN : le robot ne lit plus 80 jours en arrière, seulement les jours où joue un club sans écusson (matchs à venir d'abord), 3 appels SportScore par passage. Statut : « N jours de match lus ».
 - (15/12, suite) Écussons des coupes : la coupe dont le prochain match est le plus proche passe en premier (avant : ordre des numéros, la FA Cup passait avant les matchs du soir de la Coupe du Roi). Nouveaux écussons → pronostics de la coupe recalculés tout de suite.
+- (15/12) Chat IA : « Je n'ai pas de réponse » = réponse sans texte (réflexion de Haiku 5.5 qui mangeait les 900 jetons, ou recherche web en pause_turn). Corrigé : 4000 jetons, effort bas, reprise des pauses, puis demande sans recherche web si toujours vide.

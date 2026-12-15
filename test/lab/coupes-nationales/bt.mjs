@@ -38,7 +38,7 @@ export function run(cup, { coefs, prior = MODEL.cupDomesticPrior, power = 1, pre
     const domestic = cache.get(ck);
     const p = calculate_match_prediction({ matchId: m.id, teamDomId: String(m.h[0]), teamExtId: String(m.a[0]), date: new Date(m.ts).toISOString() }, { model, leagueId: 0, season: S, domestic });
     const pr = [p.poisson.proba1, p.poisson.probaN, p.poisson.proba2], k = r90(m);
-    rows.push({ cup, S, ts: m.ts, h: m.h[1], a: m.a[1], kh: domestic.has(String(m.h[0])), ka: domestic.has(String(m.a[0])), pr, k, brier: pr.reduce((s, v, i) => s + (v - (i === k ? 1 : 0)) ** 2, 0), ll: -Math.log(Math.max(1e-6, pr[k])) });
+    rows.push({ lam: [p.lambdas?.lambdaDom, p.lambdas?.lambdaExt], g: [m.hg, m.ag], o25: p.poisson.over25 ?? p.poisson.plus25 ?? null, cup, S, ts: m.ts, h: m.h[1], a: m.a[1], kh: domestic.has(String(m.h[0])), ka: domestic.has(String(m.a[0])), pr, k, brier: pr.reduce((s, v, i) => s + (v - (i === k ? 1 : 0)) ** 2, 0), ll: -Math.log(Math.max(1e-6, pr[k])) });
   }
   MODEL.cupDomesticPrior = save;
   return rows;

@@ -32,3 +32,9 @@ quand absents) sont « quiet » : relus toutes les 6 h, jamais affichés. Premie
 
 Scripts : fetch.mjs (données ESPN), bt/grid*/calib/shrink/final.mjs (tests), preview.mjs (matchs réels de la semaine).
 Aperçu navigateur : test/coupes-preview.mjs (FR/EN, téléphone/PC) — 49 vérifications OK.
+
+## 15/12/2026 — Contrôle « grand club contre petit club non suivi » (inconnus.mjs, buts.mjs)
+Coupe du Roi, un seul club suivi (197 matchs, 2024-25 à 2026-27) : favoris annoncés 80 % et + → 83 % annoncé, 84 % réel (25) ;
+70-80 % → 75 % / 75 % (63) ; 50-70 % → 62 % / 56 % (94). Club à 3 buts attendus ou + : 3,44 attendus, 3,42 marqués (36 matchs).
+FA Cup, un seul club suivi : 80 % et + → 85 % annoncé, 50 % réel (4 matchs seulement) : à surveiller.
+Conclusion : pas de « données insuffisantes » à la place des probabilités ; ces matchs sont parmi les mieux estimés.

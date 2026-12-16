@@ -71,6 +71,25 @@ window.DP_TABLEAU = function (view, { call, esc }) {
     if (!coupe && d.classement?.rang && e.classement?.rang) bits.push(`${nom(d.name)} ${d.classement.rang}e, ${nom(e.name)} ${e.classement.rang}e`);
     return bits.join(" ; ");
   }
+  // Fiche de faits d'un duel, uniquement des données du site (rien d'inventé) ; vide si le site n'a rien
+  const ST_ABS = { B: "blessé", I: "incertain", S: "suspendu" };
+  function faits(m, full, d) {
+    const L = [], D = m.teams.domicile, E = m.teams.exterieur;
+    const coupe = full && ("championnat" in full.teams.domicile || "championnat" in full.teams.exterieur);
+    for (const [k, t] of [["domicile", D], ["exterieur", E]]) {
+      const st = d?.stats?.[k], ft = full?.teams?.[k];
+      const bits = [];
+      if (!coupe && ft?.classement?.rang) bits.push(`${ft.classement.rang}e avec ${ft.classement.points} points`);
+      if (coupe && ft?.championnat?.rang) bits.push(`${ft.championnat.rang}e de son championnat`);
+      if (st?.formeDetail?.length) bits.push(`derniers matchs, du plus récent au plus ancien : ${[...st.formeDetail].sort((x, y) => String(y.date).localeCompare(String(x.date))).slice(0, 5).map((f) => `${f.r === "V" ? "victoire" : f.r === "N" ? "nul" : "défaite"} ${f.score} ${f.domicile ? "contre" : "à"} ${nom(f.adversaire)}`).join(", ")}`);
+      const ab = d?.absents?.[k];
+      if (d?.absents?.domicile && d?.absents?.exterieur && ab) bits.push(ab.l.length ? `absents : ${ab.l.slice(0, 6).map(([n, s, , , , tit]) => `${n} (${ST_ABS[s] || "absent"}${tit ? ", titulaire au dernier match" : ""})`).join(", ")}` : "aucun absent signalé");
+      if (bits.length) L.push(`- ${nom(t.name)} : ${bits.join(" ; ")}.`);
+    }
+    const l = full?.lambdas;
+    if (l?.lambdaDom != null) L.push(`- Buts attendus par le site : ${String(l.lambdaDom.toFixed(1)).replace(".", ",")} pour ${nom(D.name)}, ${String(l.lambdaExt.toFixed(1)).replace(".", ",")} pour ${nom(E.name)}.`);
+    return L.join("\n");
+  }
   const box = (id, titre, texte, note) => `<section class="panel"><h2>${esc(titre)}</h2>${note ? `<p class="note">${esc(note)}</p>` : ""}
       <textarea id="${id}" readonly rows="${Math.min(16, texte.split("\n").length + 1)}" style="width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);padding:10px;font:inherit;font-size:14px;line-height:1.45">${esc(texte)}</textarea>
       <button type="button" class="cta" data-copy="${id}" style="margin-top:8px;width:100%">Copier</button></section>`;
@@ -95,7 +114,13 @@ window.DP_TABLEAU = function (view, { call, esc }) {
     // Détails (forme, buts attendus) : une lecture par compétition
     const full = {};
     await Promise.all([...new Set(picks.map((m) => m.leagueId))].map(async (id) => { try { const L = await call(`/league-predictions?leagueId=${id}`); for (const p of L.predictions || []) full[`${id}:${p.matchId}`] = p; } catch { /* détail facultatif */ } }));
-    const A = picks.map((m) => ({ m, a: avis(m), why: pourquoi(m, full[`${m.leagueId}:${m.matchId}`]) }));
+    // Faits vérifiés (16/12/2026) : absents confirmés, forme détaillée, classement, buts — matière première pour Muse
+    const det = {};
+    await Promise.all(picks.map(async (m) => { try {
+      const q = new URLSearchParams({ matchId: m.matchId, source: m.source || "espn", leagueId: m.leagueId, teamDomId: m.teams.domicile.id, teamExtId: m.teams.exterieur.id });
+      det[`${m.leagueId}:${m.matchId}`] = await call(`/match-details?${q}`);
+    } catch { /* fiche facultative */ } }));
+    const A = picks.map((m) => ({ m, a: avis(m), why: pourquoi(m, full[`${m.leagueId}:${m.matchId}`]), faits: faits(m, full[`${m.leagueId}:${m.matchId}`], det[`${m.leagueId}:${m.matchId}`]) }));
     // Bilan d'hier (Verdict du site)
     const hier = jourParis(now - 86400000);
     const vh = (ver?.matchs || []).filter((x) => jourParis(Date.parse(x.date)) === hier);
@@ -105,12 +130,13 @@ window.DP_TABLEAU = function (view, { call, esc }) {
     if (!A.length) { view.innerHTML = head() + `<section class="panel"><h2>Kit du jour</h2><p>Aucune grande rencontre aujourd'hui ni demain dans les données du site.</p></section>`; bindHead(); return; }
 
     const lignesVideo = A.map(({ a, m }, i) => `${i + 1}. ${a.D} – ${a.E} (${heure(m.date)}) : mon avis, ${a.main}${a.buts ? `, et ${a.buts.t}` : ""}.`).join("\n");
-    const muse = `Fais une vidéo TikTok verticale de 30 à 45 secondes, dans mon format habituel, avec mon avatar gladiateur qui présente.
-Utilise EXACTEMENT ces avis, sans les changer et sans en ajouter (ils viennent de mon site, ils sont suivis et vérifiés après chaque match) :
+    const fiches = A.filter((x) => x.faits).map(({ a, faits }) => `${a.D} – ${a.E}\n${faits}`).join("\n\n");
+    const muse = `Fais une vidéo TikTok verticale dans mon format habituel (environ 1 min 30), avec mon avatar gladiateur qui présente.
+Garde EXACTEMENT ces avis (ils viennent de mon site, ils sont suivis et vérifiés après chaque match) :
 
 Les duels de ${quand} :
 ${lignesVideo}
-${bilan ? `\nÀ dire au début, pour la crédibilité : « ${bilan} »\n` : ""}
+${bilan ? `\nÀ dire au début, pour la crédibilité : « ${bilan} »\n` : ""}${fiches ? `\nPour expliquer et donner vie à chaque avis, appuie-toi d'abord sur ces faits vérifiés par mon site (absents confirmés, forme, classement). Tu peux les raconter à ta façon. Si tu ajoutes une information d'ailleurs (un blessé, un joueur en forme), vérifie-la : une info fausse peut faire sanctionner le compte pour « désinformation ».\n\n${fiches}\n` : ""}
 Règles : pas de pourcentage ni de chiffre de probabilité à l'écran. Vocabulaire : « avis », « duel », « rencontre », « matchs du jour ». Jamais « pronostic », « pari », « cote », « mise », « analyse sportive ». Pas de nom de site dans la vidéo.
 Fin : mon avatar demande « Et toi, quel duel tu attends ? Dis-le en commentaire. »`;
 
@@ -125,6 +151,7 @@ Fin : mon avatar demande « Et toi, quel duel tu attends ? Dis-le en commentaire
         ${A.map(({ a, m, why }) => `<div style="padding:8px 0;border-bottom:1px solid var(--line-soft)"><b>${esc(a.D)} – ${esc(a.E)}</b> <small style="color:var(--muted)">${esc(heure(m.date))}</small><br>Avis : ${esc(a.main)}${a.pc ? ` <small style="color:var(--muted)">(${P(a.pc)} %)</small>` : ""}${a.buts ? `<br>Buts : ${esc(a.buts.t)}` : ""}${why ? `<br><small style="color:var(--muted)">${esc(why)}</small>` : ""}</div>`).join("")}
         ${bilan ? `<p class="note">${esc(bilan)}</p>` : ""}
       </section>
+      ${fiches ? box("k-faits", "Faits vérifiés par duel (déjà inclus dans la consigne Muse)", fiches, "Données du site uniquement : absents confirmés par la source, forme, classement, buts attendus. À utiliser quand tu veux, pas obligatoire.") : ""}
       ${box("k-muse", "1. Consigne pour Muse (vidéo)", muse, "Copie ce texte et envoie-le à Muse. Aucun pourcentage à l'écran : c'est ce qui déclenche le plus les sanctions TikTok.")}
       ${box("k-post", "2. Texte du post (TikTok, Instagram, Facebook)", post, "Sans « pronostic » ni « pari », hashtags sans risque.")}
       ${box("k-wa", "3. Message pour ta chaîne WhatsApp", wa, "Ici, les pourcentages et le lien du site passent sans problème.")}`;

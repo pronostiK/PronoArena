@@ -457,3 +457,6 @@ Objectif conservé : abonnement à **5 €/mois**. Aucun paiement, aucun abonnem
 - Matchs offerts et kit du jour : la Coupe de France passe juste après les 6 grands championnats.
 - La Ligue 2 n'avait pas disparu : trêve du 13/12 au 2/1, et le site cache les compétitions sans match dans les 7 jours.
 - **Écussons des coupes, relecture (17/12)** : un jour de match à venir où un club reste sans écusson est relu chez SportScore toutes les 6 h (SportScore complète parfois ses fiches après coup : Pontarlier, Coupe de France). Un jour passé n'est lu qu'une fois.
+
+### Écussons : rapprochement des noms (17/12)
+- `clubLogo` classe d'abord par mots identiques, puis par ressemblance approchée : « Pontarlier » trouvait à égalité « CA Pontarlier » et « Pontivy » (même chose pour Tourcoing / Toulouse / Toulon), donc aucun écusson. `MATCH_V` (clublogos.js) : l'augmenter fait recalculer une fois chaque coupe.

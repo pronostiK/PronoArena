@@ -68,6 +68,7 @@ check("SportAPI : la clé est envoyée dans l'en-tête X-Api-Key", SIM.spAuth ==
   const res = Object.fromEntries(nos.map((n) => [n, clubLogo(sco, n)]));
   check("Logos Écosse : les 12 clubs retrouvés, Dundee n'a pas l'écusson de Dundee United", nos.every((n) => res[n]) && res.Dundee === "D" && res["Dundee United"] === "DU" && res.Hearts === "H", JSON.stringify(res));
   check("Logos Belgique : OH Leuven retrouvé (Oud-Heverlee Leuven), Club Brugge ≠ Cercle Brugge", clubLogo({ "Oud-Heverlee Leuven": "L", "Club Brugge": "CB", "Cercle Brugge": "CE" }, "OH Leuven") === "L" && clubLogo({ "Club Brugge": "CB", "Cercle Brugge": "CE" }, "Club Brugge") === "CB");
+  check("Écussons : le nom identique passe avant un nom proche (Pontarlier ≠ Pontivy, Tourcoing ≠ Toulouse)", clubLogo({ "CA Pontarlier": "P", Pontivy: "V", "Toulouse FC": "T", Toulon: "O", Tourcoing: "C" }, "Pontarlier") === "P" && clubLogo({ "Toulouse FC": "T", Toulon: "O", Tourcoing: "C" }, "Tourcoing") === "C" && clubLogo({ "Toulouse FC": "T", Tourcoing: "C" }, "Toulouse") === "T");
 }
 // ---- 1 bis. SportAPI : Turquie, Belgique, Écosse ----
 console.log("\n— SportAPI —");

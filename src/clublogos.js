@@ -59,6 +59,8 @@ export async function refreshClubLogos(env, now = Date.now()) {
 // Coupes ESPN : on ne lit chez SportScore que les jours où un club sans écusson joue (matchs à venir d'abord, puis les plus
 // récents), au lieu de remonter 80 jours. Un jour lu avec succès n'est plus relu. Rien à chercher → coupe suivante, sans appel.
 // Renvoie { msg, rebuild } : rebuild = la coupe dont les pronostics doivent être recalculés (nouveaux écussons).
+// Version du rapprochement des noms : la changer fait recalculer une fois les pronostics de chaque coupe.
+const MATCH_V = 2;
 async function refreshCupLogos(env, id, lg, now) {
   const cur = await kvGet(env, srcKey(lg.src, currentSeason(new Date(now))));
   if (!cur) return null;
@@ -66,7 +68,7 @@ async function refreshCupLogos(env, id, lg, now) {
   rec.m ||= {}; rec.days ||= [];
   const missing = new Set(Object.entries(cur.teams || {}).filter(([, t]) => !t[1] && !clubLogo(rec.m, t[0])).map(([i]) => String(i)));
   // écussons trouvés mais pas encore dans les pronostics publiés : on demande un recalcul de la coupe (une fois)
-  const applied = async () => { const n = Object.keys(rec.m).length; if (!n || rec.appliedN === n) return false; rec.appliedN = n; await env.PRONO_CACHE.put(logoKey(id), JSON.stringify(rec)); return true; };
+  const applied = async () => { const n = Object.keys(rec.m).length; if (!n || (rec.appliedN === n && rec.mv === MATCH_V)) return false; rec.appliedN = n; rec.mv = MATCH_V; await env.PRONO_CACHE.put(logoKey(id), JSON.stringify(rec)); return true; };
   if (!missing.size) return (await applied()) ? { msg: `Écussons ${lg.name} : appliqués aux pronostics`, rebuild: Number(id) } : null;
   const ms = [...(cur.upcoming || []).map((u) => [u[1], u[2], u[3]]).sort((a, b) => a[2] - b[2]), ...(cur.finished || []).map((f) => [f[1], f[2], f[5]]).sort((a, b) => b[2] - a[2])];
   // Un jour à venir où un club reste sans écusson est relu toutes les 6 h (SportScore complète parfois ses fiches plus tard) ;
@@ -90,8 +92,8 @@ async function refreshCupLogos(env, id, lg, now) {
       lus++;
     } catch { break; }
   }
-  const neuf = Object.keys(rec.m).length !== rec.appliedN;
-  if (neuf) rec.appliedN = Object.keys(rec.m).length;
+  const neuf = Object.keys(rec.m).length !== rec.appliedN || rec.mv !== MATCH_V;
+  if (neuf) { rec.appliedN = Object.keys(rec.m).length; rec.mv = MATCH_V; }
   await env.PRONO_CACHE.put(logoKey(id), JSON.stringify(rec));
   const reste = Object.values(cur.teams || {}).filter((t) => !t[1] && !clubLogo(rec.m, t[0])).length;
   return { msg: `Écussons ${lg.name} : ${lus} jour(s) lu(s), ${reste} club(s) encore sans écusson`, ...(neuf ? { rebuild: Number(id) } : {}) };
@@ -106,14 +108,17 @@ const clean = (n) => String(n || "").replace(/\./g, "");
 export function clubLogo(map, rawName) {
   const name = ALIAS[clean(rawName).toLowerCase().trim()] || clean(rawName);
   const A = nameTokens(name);
-  let best = null, bs = 0, tie = false;
+  let best = null, bs = 0, bsS = 0, tie = false;
   for (const [n0, u] of Object.entries(map || {})) {
     const n = clean(n0), B = nameTokens(n);
     if (!A.length || !B.length || Math.min(nameSim(name, n), nameSim(n, name)) < 0.99) continue;
+    // Mots identiques d'abord (« Pontarlier » = « CA Pontarlier », pas « Pontivy »), puis la ressemblance approchée.
+    const ex = A.filter((w) => B.includes(w)).length / Math.max(A.length, B.length);
     const s = Math.min(A.length, B.length) / Math.max(A.length, B.length);
-    if (s > bs) { bs = s; best = u; tie = false; } else if (s === bs && u !== best) tie = true;
+    const k = ex * 10 + s;
+    if (k > bs) { bs = k; bsS = s; best = u; tie = false; } else if (k === bs && u !== best) tie = true;
   }
-  return bs >= 0.5 && !tie ? best : null;
+  return bsS >= 0.5 && !tie ? best : null;
 }
 
 // Anciennes données déjà enregistrées : SportAPI donnait un simple nom de fichier (« celtic.svg ») au lieu d'une adresse.

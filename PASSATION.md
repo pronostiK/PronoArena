@@ -456,3 +456,4 @@ Objectif conservé : abonnement à **5 €/mois**. Aucun paiement, aucun abonnem
 - Le moteur est plutôt prudent sur les gros favoris (annoncés 75 % → 93 % de victoires, 14 matchs) : à surveiller dans le Verdict.
 - Matchs offerts et kit du jour : la Coupe de France passe juste après les 6 grands championnats.
 - La Ligue 2 n'avait pas disparu : trêve du 13/12 au 2/1, et le site cache les compétitions sans match dans les 7 jours.
+- **Écussons des coupes, relecture (17/12)** : un jour de match à venir où un club reste sans écusson est relu chez SportScore toutes les 6 h (SportScore complète parfois ses fiches après coup : Pontarlier, Coupe de France). Un jour passé n'est lu qu'une fois.

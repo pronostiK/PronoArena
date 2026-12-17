@@ -69,7 +69,11 @@ async function refreshCupLogos(env, id, lg, now) {
   const applied = async () => { const n = Object.keys(rec.m).length; if (!n || rec.appliedN === n) return false; rec.appliedN = n; await env.PRONO_CACHE.put(logoKey(id), JSON.stringify(rec)); return true; };
   if (!missing.size) return (await applied()) ? { msg: `Écussons ${lg.name} : appliqués aux pronostics`, rebuild: Number(id) } : null;
   const ms = [...(cur.upcoming || []).map((u) => [u[1], u[2], u[3]]).sort((a, b) => a[2] - b[2]), ...(cur.finished || []).map((f) => [f[1], f[2], f[5]]).sort((a, b) => b[2] - a[2])];
-  const days = [...new Set(ms.filter(([h, a, ts]) => ts && (missing.has(String(h)) || missing.has(String(a)))).map((x) => new Date(x[2]).toISOString().slice(0, 10)))].filter((d) => !rec.days.includes(d));
+  // Un jour à venir où un club reste sans écusson est relu toutes les 6 h (SportScore complète parfois ses fiches plus tard) ;
+  // un jour passé, lui, n'est lu qu'une fois.
+  rec.retry ||= {};
+  const days = [...new Set(ms.filter(([h, a, ts]) => ts && (missing.has(String(h)) || missing.has(String(a)))).map((x) => new Date(x[2]).toISOString().slice(0, 10)))]
+    .filter((d) => (!rec.days.includes(d) || d >= new Date(now).toISOString().slice(0, 10)) && !(rec.retry[d] && now - rec.retry[d] < 6 * 3600e3));
   if (!days.length) return (await applied()) ? { msg: `Écussons ${lg.name} : appliqués aux pronostics`, rebuild: Number(id) } : null;
   let lus = 0;
   for (const day of days.slice(0, PER_TICK)) {
@@ -80,7 +84,10 @@ async function refreshCupLogos(env, id, lg, now) {
         if (x.home && /^https?:\/\//.test(x.home_logo || "")) rec.m[x.home] = x.home_logo;
         if (x.away && /^https?:\/\//.test(x.away_logo || "")) rec.m[x.away] = x.away_logo;
       }
-      rec.days.push(day); lus++;
+      const today = new Date(now).toISOString().slice(0, 10);
+      const encore = ms.some(([h, a, ts]) => ts && new Date(ts).toISOString().slice(0, 10) === day && [h, a].some((t) => missing.has(String(t)) && !clubLogo(rec.m, cur.teams?.[t]?.[0])));
+      if (encore && day >= today) rec.retry[day] = now; else { if (!rec.days.includes(day)) rec.days.push(day); delete rec.retry[day]; }
+      lus++;
     } catch { break; }
   }
   const neuf = Object.keys(rec.m).length !== rec.appliedN;

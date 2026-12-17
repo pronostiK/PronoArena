@@ -349,6 +349,20 @@ check("League Cup : premiers tours (août-septembre) non publiés, octobre à ju
   const n = fillClubLogos(T, { Antequera: "https://img.thesports.com/ant.png", Villarreal: "https://img.thesports.com/vil.png" });
   check("Coupes nationales : écussons des petits clubs ajoutés un par un, ESPN jamais remplacé", n === 1 && T[1][1] === "https://img.thesports.com/ant.png" && T[2][1] === "https://a.espncdn.com/v.png" && T[3][1] === null && usesClubLogos(LEAGUES[143]) && usesClubLogos(LEAGUES[45]) && !usesClubLogos(LEAGUES[48]) && !usesClubLogos(LEAGUES[61]));
 }
+{ // écussons des coupes : jour à venir lu alors que SportScore n'avait pas encore le club → relu 6 h plus tard, pas avant
+  const e = makeKV(), D = Date.UTC(2026, 11, 18, 20), seen = [];
+  const cur = { teams: { a: ["Pontarlier", null], b: ["Saint-Étienne", "https://a.espncdn.com/s.png"] }, finished: [], upcoming: [["u1", "a", "b", D, "STATUS_SCHEDULED"]] };
+  for (const [k, lg] of Object.entries(LEAGUES)) if (lg.src?.startsWith("espn:") && lg.sc) e.store.set(`src:${lg.src}@2026`, JSON.stringify(k === "143" ? cur : { teams: {}, finished: [], upcoming: [] }));
+  const f0 = globalThis.fetch; let avec = false;
+  globalThis.fetch = async (u) => { if (String(u).includes("competition=copa-del-rey")) seen.push(String(u)); return new Response(JSON.stringify({ matches: avec ? [{ home: "CA Pontarlier", home_logo: "https://img.thesports.com/pon.png", away: "AS Saint-Étienne", away_logo: "https://img.thesports.com/ste.png" }] : [] })); };
+  const t0 = Date.UTC(2026, 11, 17, 12);
+  await refreshClubLogos(e, t0); const n1 = seen.length;
+  await refreshClubLogos(e, t0 + 3600e3); const n2 = seen.length;
+  avec = true; await refreshClubLogos(e, t0 + 7 * 3600e3); const n3 = seen.length;
+  await refreshClubLogos(e, t0 + 14 * 3600e3);
+  globalThis.fetch = f0;
+  check("Écussons des coupes : jour à venir relu toutes les 6 h tant qu'un club reste sans écusson, puis plus du tout", n1 === 1 && n2 === 1 && n3 === 2 && seen.length === 2, `${n1}/${n2}/${n3}/${seen.length}`);
+}
 { // écussons des coupes : seuls les jours où joue un club sans écusson sont lus chez SportScore (Coupe du Roi d'abord dans LEAGUES)
   const e = makeKV(), D = Date.UTC(2026, 11, 16, 18), seen = [];
   const cur = { teams: { a: ["Antequera CF", null], b: ["Villarreal", "https://a.espncdn.com/v.png"], c: ["Real Madrid", "https://a.espncdn.com/r.png"] }, finished: [["f1", "c", "b", 1, 0, Date.UTC(2026, 10, 1, 20)]], upcoming: [["u1", "a", "b", D, "STATUS_SCHEDULED"]] };

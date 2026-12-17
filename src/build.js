@@ -39,7 +39,7 @@ const parisDay = (ts) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Pa
 // (avant : en premier) ; les coupes nationales juste après les grands championnats.
 // `keep` = matchs déjà offerts aujourd'hui : quand l'un a commencé, on en ajoute un nouveau (l'ancien reste visible),
 // pour qu'un visiteur trouve toujours 2 matchs offerts à venir.
-const FREE_ORDER = [...FREE_PRIORITY.slice(0, 6), 143, 48, 137, 45, ...FREE_PRIORITY.slice(6)];
+const FREE_ORDER = [...FREE_PRIORITY.slice(0, 6), 66, 143, 48, 137, 45, ...FREE_PRIORITY.slice(6)];
 const prio = (id) => { const i = FREE_ORDER.indexOf(id); return i < 0 ? 999 : i; };
 // Coupes nationales : pas d'Elo propre (1500 pour tout le monde). Pour choisir l'affiche, on regarde le championnat
 // des deux équipes : un club du haut d'un grand championnat vaut plus qu'un club de 2e division ou amateur (15/12).

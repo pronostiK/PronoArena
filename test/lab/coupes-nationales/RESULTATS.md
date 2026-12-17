@@ -32,3 +32,17 @@ quand absents) sont « quiet » : relus toutes les 6 h, jamais affichés. Premie
 
 Scripts : fetch.mjs (données ESPN), bt/grid*/calib/shrink/final.mjs (tests), preview.mjs (matchs réels de la semaine).
 Aperçu navigateur : test/coupes-preview.mjs (FR/EN, téléphone/PC) — 49 vérifications OK.
+
+## Coupe de France (17/12/2026)
+Domestiques : Ligue 1 (0,88, valeur du moteur) et Ligue 2 (0,6). Clubs de National et amateurs (`unknownCoef`) : réglé sur 2024-25.
+
+| unknownCoef | 2024-25 (réglage, 54 matchs) | 2025-26 + 2026-27 (test, 85 matchs) |
+|---|---|---|
+| 0,35 | 0,6185 | 0,4804 |
+| **0,45 (retenu)** | **0,5861** | **0,5095** |
+| 0,55 | 0,5801 | 0,5571 |
+| Brier naïf | 0,6413 | 0,6026 |
+
+0,55 est à peine meilleur sur 2024-25 mais nettement moins bon ensuite : 0,45 retenu (meilleur que le naïf sur les deux périodes).
+Favoris (toutes saisons publiées) : annoncés 59 % → 67 % de victoires ; 75 % → 93 % (14 matchs) : prudent, jamais trop sûr de lui.
+124 matchs entre deux clubs non suivis : non publiés (needDomestic).

@@ -9,7 +9,7 @@ const seasonOf = (ts) => { const d = new Date(ts); return d.getUTCMonth() >= 6 ?
 const uniq = (arr) => [...new Map(arr.map((m) => [m.id, m])).values()].sort((a, b) => a.ts - b.ts);
 // Résultat à 90 minutes : après prolongation (AET) ou tirs au but, le match était nul à la 90e
 const r90 = (m) => (/AET|PEN|SHOOTOUT|EXTRA/i.test(m.st || "") || m.hs != null ? 1 : m.hg > m.ag ? 0 : m.hg === m.ag ? 1 : 2);
-const CUPS = { "esp.copa_del_rey": ["esp.1", "esp.2"], "ita.coppa_italia": ["ita.1", "ita.2"], "eng.fa": ["eng.1", "eng.2", "eng.3", "eng.4"], "eng.league_cup": ["eng.1", "eng.2", "eng.3", "eng.4"] };
+const CUPS = { "fra.coupe_de_france": ["fra.1", "fra.2"], "esp.copa_del_rey": ["esp.1", "esp.2"], "ita.coppa_italia": ["ita.1", "ita.2"], "eng.fa": ["eng.1", "eng.2", "eng.3", "eng.4"], "eng.league_cup": ["eng.1", "eng.2", "eng.3", "eng.4"] };
 export const DATA = {};
 for (const [c, lgs] of Object.entries(CUPS)) { DATA[c] = uniq(read(c)); for (const l of lgs) DATA[l] ??= uniq(read(l)).filter((m) => m.done && Number.isFinite(m.hg)); }
 const toM = (m, i) => ({ id: i, homeId: String(m.h[0]), awayId: String(m.a[0]), hg: m.hg, ag: m.ag, ts: m.ts });

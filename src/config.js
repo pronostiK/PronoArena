@@ -56,7 +56,7 @@ export const LEAGUE_COEF = {
   // Ajoutés le 22/11/2026 pour la Ligue des champions (Bodø/Glimt, Viking, LASK, AEK, Slavia) : niveaux estimés, non testés
   "espn:nor.1": 0.70, "espn:aut.1": 0.72, "espn:gre.1": 0.70, "espn:cze.1": 0.70,
   // Coupes nationales (15/12/2026) : divisions inférieures, réglées sur 2024-25 et testées sur 2025-26 et 2026-27 (test/lab/coupes-nationales)
-  "espn:esp.2": 0.6, "espn:ita.2": 0.6, "espn:eng.2": 0.6, "espn:eng.3": 0.442, "espn:eng.4": 0.325,
+  "espn:esp.2": 0.6, "espn:ita.2": 0.6, "espn:eng.2": 0.6, "espn:fra.2": 0.6, "espn:eng.3": 0.442, "espn:eng.4": 0.325,
 };
 
 const FD_DOMESTIC = ["fd:PL", "fd:PD", "fd:SA", "fd:BL1", "fd:FL1", "fd:PPL", "fd:DED"];
@@ -104,6 +104,9 @@ export const LEAGUES = {
   143: { name: "Coupe du Roi", logo: logo(80), country: "Espagne", src: "espn:esp.copa_del_rey", sc: "copa-del-rey", cup: true, domestic: ["espn:esp.1", "espn:esp.2"], unknownCoef: 0.35, cupAvg: [1.4, 1.15], cupShrink: 0.15, needDomestic: true },
   137: { name: "Coupe d'Italie", logo: logo(2192), country: "Italie", src: "espn:ita.coppa_italia", sc: "coppa-italia", cup: true, domestic: ["espn:ita.1", "espn:ita.2"], unknownCoef: 0.25, cupAvg: [1.4, 1.15], cupShrink: 0.15, needDomestic: true },
   45: { name: "FA Cup", logo: logo(40), country: "Angleterre", src: "espn:eng.fa", sc: "fa-cup", cup: true, domestic: ["espn:eng.1", "espn:eng.2", "espn:eng.3", "espn:eng.4"], unknownCoef: 0.25, cupAvg: [1.4, 1.15], cupShrink: 0.15, needDomestic: true },
+  // Coupe de France (17/12/2026, test/lab/coupes-nationales/RESULTATS.md) : clubs de Ligue 1 et Ligue 2 jugés sur leur championnat ;
+  // clubs de National et amateurs à 0,45 (réglé sur 2024-25 : Brier 0,586 contre 0,641 ; testé sur 2025-26 et 2026-27 : 0,510 contre 0,603, 85 matchs).
+  66: { name: "Coupe de France", logo: logo(182), country: "France", src: "espn:fra.coupe_de_france", sc: "coupe-de-france", cup: true, domestic: ["espn:fra.1", "espn:fra.2"], unknownCoef: 0.45, cupAvg: [1.4, 1.15], cupShrink: 0.15, needDomestic: true },
   // Coupes nationales : écussons des petits clubs absents chez ESPN, pris chez SportScore (sc), club par club (clublogos.js)
   // League Cup (15/12/2026) : mêmes réglages que la FA Cup. Les premiers tours (août-septembre) ne sont pas publiés (cupFromMonth) :
   // en début de saison, les championnats ont trop peu de matchs et le moteur fait moins bien qu'au hasard (Brier 0,674 contre 0,637).

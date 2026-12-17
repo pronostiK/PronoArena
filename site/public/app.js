@@ -22,7 +22,7 @@
 
   // Ordre d'affichage des compétitions
   const DIV2_TAG = new Set([79, 141]);
-  const ORDER = [61, 2, 39, 140, 135, 78, 3, 848, 62, 94, 88, 40, 71, 307, 136, 79, 141, 5, 15, 4];
+  const ORDER = [61, 66, 2, 39, 140, 135, 78, 3, 848, 62, 94, 88, 40, 71, 307, 136, 79, 141, 5, 15, 4];
 
   // ---------- Outils ----------
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1684,7 +1684,7 @@
   async function renderAdmin() {
     setTab("compte");
     view.innerHTML = `<div class="list"><div class="skel"></div></div>`;
-    adminLoad ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "tableau.js?v=dp60"; sc.onload = ok; sc.onerror = ko; document.head.append(sc); });
+    adminLoad ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "tableau.js?v=dp61"; sc.onload = ok; sc.onerror = ko; document.head.append(sc); });
     try { await adminLoad; window.DP_TABLEAU(view, { call, esc }); } catch { adminLoad = null; errorBox("Tableau de bord indisponible pour le moment.", renderAdmin); }
   }
   function route() {

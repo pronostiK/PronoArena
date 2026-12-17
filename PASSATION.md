@@ -450,3 +450,9 @@ Objectif conservé : abonnement à **5 €/mois**. Aucun paiement, aucun abonnem
 - Page d'un match de coupe nationale : sous chaque club, sa place dans SON championnat (« 2e en Premier League ») au lieu du classement de la coupe, qui n'avait pas de sens (« 19e au classement »).
 - Petits téléphones (320 px) : l'accueil débordait de 35 px. Cause : la règle `.st` des tableaux de classement s'appliquait aussi au statut des cartes de match. Règle limitée à `table.st`.
 - **Kit du jour, faits vérifiés (16/12)** : pour chaque duel, une fiche tirée du site (classement, 5 derniers matchs du plus récent au plus ancien, absents confirmés par Bzzoiro avec ★ titulaire, buts attendus), affichée à part et intégrée à la consigne Muse. Consigne passée à « environ 1 min 30 » (choix de Kay : vidéos longues et détaillées). Muse peut ajouter d'autres infos, à condition de les vérifier (sanction TikTok « désinformation » du 16/12).
+
+## Coupe de France (17/12/2026)
+- Compétition 66, source `espn:fra.coupe_de_france`, écussons des petits clubs via SportScore (`coupe-de-france`), absents Bzzoiro (« coupe de france »). Clubs jugés sur la Ligue 1 (0,88) et la Ligue 2 (`espn:fra.2` : 0,6, ajouté à LEAGUE_COEF) ; National et amateurs : unknownCoef 0,45 (réglé sur 2024-25, testé sur 2025-26 et 2026-27 : Brier 0,510 contre 0,603 en naïf). Détail : test/lab/coupes-nationales/RESULTATS.md.
+- Le moteur est plutôt prudent sur les gros favoris (annoncés 75 % → 93 % de victoires, 14 matchs) : à surveiller dans le Verdict.
+- Matchs offerts et kit du jour : la Coupe de France passe juste après les 6 grands championnats.
+- La Ligue 2 n'avait pas disparu : trêve du 13/12 au 2/1, et le site cache les compétitions sans match dans les 7 jours.

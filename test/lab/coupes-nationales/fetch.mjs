@@ -2,7 +2,7 @@
 import fs from "node:fs";
 const OUT = process.argv[2];
 const LEAGUES = process.env.LEAGUES ? process.env.LEAGUES.split(",") : ["esp.copa_del_rey", "ita.coppa_italia", "eng.fa", "esp.1", "esp.2", "ita.1", "ita.2", "eng.1", "eng.2", "eng.3", "eng.4"];
-const start = Date.UTC(2024, 6, 1), end = Date.UTC(2026, 11, 15);
+const start = process.env.START ? Date.parse(process.env.START) : Date.UTC(2024, 6, 1), end = process.env.END ? Date.parse(process.env.END) : Date.UTC(2026, 11, 15);
 const ymd = (t) => new Date(t).toISOString().slice(0, 10).replace(/-/g, "");
 const jobs = [];
 for (const l of LEAGUES) for (let t = start; t <= end; t += 86400000) jobs.push([l, t]);

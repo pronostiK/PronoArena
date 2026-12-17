@@ -55,6 +55,7 @@ export const ABS_LEAGUES = {
   // Coupes nationales (15/12/2026) : noms Bzzoiro non vérifiés d'ici (pas de clé Bzzoiro dans la session) ; si la coupe
   // est introuvable, /status l'indique (« introuvable ») et rien ne s'affiche — jamais de faux absents.
   143: { cup: true, names: ["copa del rey", "copa del rey spain"] },
+  66: { cup: true, names: ["coupe de france", "coupe de france france", "french cup"] },
   137: { cup: true, names: ["coppa italia"] },
   45: { cup: true, names: ["fa cup", "emirates fa cup", "the fa cup"] },
   48: { cup: true, names: ["efl cup", "carabao cup", "league cup", "english league cup"] },

@@ -37,9 +37,9 @@ window.DP_TABLEAU = function (view, { call, esc }) {
 
   // ---------- Kit du jour (15/12/2026) : les avis DU SITE, prêts à donner à Muse et à publier ----------
   // Vocabulaire des réseaux : « avis », « duel », « rencontre », « matchs du jour ». Jamais « pronostic », « pari », « cote », « analyse sportive ».
-  const PRIO = [2, 61, 39, 140, 135, 78, 143, 48, 137, 45, 3, 848, 62, 94, 88, 40, 71, 203, 307, 136, 141, 79, 144, 179];
+  const PRIO = [2, 61, 66, 39, 140, 135, 78, 143, 48, 137, 45, 3, 848, 62, 94, 88, 40, 71, 203, 307, 136, 141, 79, 144, 179];
   const prio = (id) => { const i = PRIO.indexOf(Number(id)); return i < 0 ? 99 : i; };
-  const TAG = { 61: "ligue1", 62: "ligue2", 39: "premierleague", 140: "laliga", 135: "seriea", 78: "bundesliga", 2: "championsleague", 3: "europaleague", 143: "copadelrey", 137: "coppaitalia", 48: "carabaocup", 45: "facup", 94: "ligaportugal", 88: "eredivisie", 307: "saudiproleague", 203: "superlig" };
+  const TAG = { 61: "ligue1", 62: "ligue2", 39: "premierleague", 140: "laliga", 135: "seriea", 78: "bundesliga", 2: "championsleague", 3: "europaleague", 143: "copadelrey", 66: "coupedefrance", 137: "coppaitalia", 48: "carabaocup", 45: "facup", 94: "ligaportugal", 88: "eredivisie", 307: "saudiproleague", 203: "superlig" };
   const nom = (n) => String(n || "").replace(/^(FC|AFC|SSC|AS|SS|CF|SC|RC|OGC|Sport Lisboa e|Sporting Clube de)\s+/i, "").replace(/\s+(FC|AFC|CF|SC|Calcio|Balompié|de Fútbol)$/i, "").trim();
   const P = (x) => Math.round((x || 0) * 100);
   const heure = (iso) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });

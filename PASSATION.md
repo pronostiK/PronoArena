@@ -460,3 +460,6 @@ Objectif conservé : abonnement à **5 €/mois**. Aucun paiement, aucun abonnem
 
 ### Écussons : rapprochement des noms (17/12)
 - `clubLogo` classe d'abord par mots identiques, puis par ressemblance approchée : « Pontarlier » trouvait à égalité « CA Pontarlier » et « Pontivy » (même chose pour Tourcoing / Toulouse / Toulon), donc aucun écusson. `MATCH_V` (clublogos.js) : l'augmenter fait recalculer une fois chaque coupe.
+
+### Coupes nationales : tout le tour publié (18/12)
+- build.js publiait 10 matchs par compétition : en Coupe de France, PSG/OM/Lyon/Lille/Monaco (sam.-dim.) restaient cachés. Coupes nationales (`needDomestic`) : 32 matchs ; les autres compétitions restent à 10.

@@ -247,7 +247,8 @@ export async function buildLeague(env, leagueId, season, now = Date.now(), index
   const national = lg.national ? await nationalContext(env, finishedCur, cur.teams) : null;
   // Coupes nationales : seulement les matchs dont au moins un club a un championnat suivi (tout ou rien pour les autres)
   const allUpcoming = toUpcoming(cur, provider).filter((m) => cupRoundOpen(lg, m.ts) && (!lg.needDomestic || (domestic && (domestic.has(String(m.teamDomId)) || domestic.has(String(m.teamExtId)))))).sort((a, b) => a.ts - b.ts);
-  const upcoming = allUpcoming.slice(0, 10);
+  // Coupes nationales : tout le tour d'un coup (32es de finale = 32 matchs), sinon les gros clubs du dimanche restent cachés.
+  const upcoming = allUpcoming.slice(0, lg.needDomestic ? 32 : 10);
   // Suivi M0 / M7 (validation de l'auditeur, 20/11/2026) : ancien moteur recalculé à côté, sans rien changer au moteur en production
   const model0 = SUIVI_LEAGUES.has(+leagueId) && env.DB ? buildModel(finishedAll) : null;
   const suivi = [];

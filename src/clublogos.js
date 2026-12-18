@@ -60,7 +60,7 @@ export async function refreshClubLogos(env, now = Date.now()) {
 // récents), au lieu de remonter 80 jours. Un jour lu avec succès n'est plus relu. Rien à chercher → coupe suivante, sans appel.
 // Renvoie { msg, rebuild } : rebuild = la coupe dont les pronostics doivent être recalculés (nouveaux écussons).
 // Version du rapprochement des noms : la changer fait recalculer une fois les pronostics de chaque coupe.
-const MATCH_V = 2;
+const MATCH_V = 3;
 async function refreshCupLogos(env, id, lg, now) {
   const cur = await kvGet(env, srcKey(lg.src, currentSeason(new Date(now))));
   if (!cur) return null;
@@ -103,7 +103,7 @@ async function refreshCupLogos(env, id, lg, now) {
 // Le meilleur candidat doit être net : s'il y a égalité entre deux clubs (Club Brugge / Cercle Brugge), on ne prend rien.
 // SportScore écrit « Rangers F.C. », « Heart of Midlothian F.C. », « Oud-Heverlee Leuven » : on retire les points (« F.C. » = « FC », mot ignoré)
 // et on traduit les noms courts de SportAPI qui n'ont aucun mot en commun avec ceux de SportScore.
-const ALIAS = { hearts: "Heart of Midlothian", "oh leuven": "Oud-Heverlee Leuven" };
+const ALIAS = { hearts: "Heart of Midlothian", "oh leuven": "Oud-Heverlee Leuven", "saint-pierre milizac": "St Pierre Milizac", "sablé fc": "Sable-sur-Sarthe" };
 const clean = (n) => String(n || "").replace(/\./g, "");
 export function clubLogo(map, rawName) {
   const name = ALIAS[clean(rawName).toLowerCase().trim()] || clean(rawName);

@@ -40,7 +40,7 @@ window.DP_TABLEAU = function (view, { call, esc }) {
   const PRIO = [2, 61, 66, 39, 140, 135, 78, 143, 48, 137, 45, 3, 848, 62, 94, 88, 40, 71, 203, 307, 136, 141, 79, 144, 179];
   const prio = (id) => { const i = PRIO.indexOf(Number(id)); return i < 0 ? 99 : i; };
   const TAG = { 61: "ligue1", 62: "ligue2", 39: "premierleague", 140: "laliga", 135: "seriea", 78: "bundesliga", 2: "championsleague", 3: "europaleague", 143: "copadelrey", 66: "coupedefrance", 137: "coppaitalia", 48: "carabaocup", 45: "facup", 94: "ligaportugal", 88: "eredivisie", 307: "saudiproleague", 203: "superlig" };
-  const nom = (n) => String(n || "").replace(/^(FC|AFC|SSC|AS|SS|CF|SC|RC|OGC|Sport Lisboa e|Sporting Clube de)\s+/i, "").replace(/\s+(FC|AFC|CF|SC|Calcio|Balompié|de Fútbol)$/i, "").trim();
+  const nom = (n) => /^Paris FC$/i.test(String(n || "").trim()) ? "Paris FC" : String(n || "").replace(/^(FC|AFC|SSC|AS|SS|CF|SC|RC|OGC|Sport Lisboa e|Sporting Clube de)\s+/i, "").replace(/\s+(FC|AFC|CF|SC|Calcio|Balompié|de Fútbol)$/i, "").trim();
   const P = (x) => Math.round((x || 0) * 100);
   const heure = (iso) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
   const jourParis = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(t));
@@ -68,7 +68,7 @@ window.DP_TABLEAU = function (view, { call, esc }) {
       else if (v(e) - v(d) >= 2) bits.push(`${nom(e.name)} est en meilleure forme (${v(e)} victoires sur ses 5 derniers matchs, contre ${v(d)})`);
     }
     if (L.lambdaDom != null && L.lambdaExt != null) bits.push(`buts attendus : ${String(L.lambdaDom.toFixed(1)).replace(".", ",")} pour ${nom(d.name)}, ${String(L.lambdaExt.toFixed(1)).replace(".", ",")} pour ${nom(e.name)}`);
-    if (!coupe && d.classement?.rang && e.classement?.rang) bits.push(`${nom(d.name)} ${d.classement.rang}e, ${nom(e.name)} ${e.classement.rang}e`);
+    if (!coupe && d.classement?.rang && e.classement?.rang) bits.push(`${nom(d.name)} ${d.classement.rang}${d.classement.rang === 1 ? "er" : "e"}, ${nom(e.name)} ${e.classement.rang}${e.classement.rang === 1 ? "er" : "e"}`);
     return bits.join(" ; ");
   }
   // Fiche de faits d'un duel, uniquement des données du site (rien d'inventé) ; vide si le site n'a rien
@@ -79,11 +79,11 @@ window.DP_TABLEAU = function (view, { call, esc }) {
     for (const [k, t] of [["domicile", D], ["exterieur", E]]) {
       const st = d?.stats?.[k], ft = full?.teams?.[k];
       const bits = [];
-      if (!coupe && ft?.classement?.rang) bits.push(`${ft.classement.rang}e avec ${ft.classement.points} points`);
-      if (coupe && ft?.championnat?.rang) bits.push(`${ft.championnat.rang}e de son championnat`);
+      if (!coupe && ft?.classement?.rang) bits.push(`${ft.classement.rang}${ft.classement.rang === 1 ? "er" : "e"} avec ${ft.classement.points} points`);
+      if (coupe && ft?.championnat?.rang) bits.push(`${ft.championnat.rang}${ft.championnat.rang === 1 ? "er" : "e"} de son championnat`);
       if (st?.formeDetail?.length) bits.push(`derniers matchs, du plus récent au plus ancien : ${[...st.formeDetail].sort((x, y) => String(y.date).localeCompare(String(x.date))).slice(0, 5).map((f) => `${f.r === "V" ? "victoire" : f.r === "N" ? "nul" : "défaite"} ${f.score} ${f.domicile ? "contre" : "à"} ${nom(f.adversaire)}`).join(", ")}`);
       const ab = d?.absents?.[k];
-      if (d?.absents?.domicile && d?.absents?.exterieur && ab) bits.push(ab.l.length ? `absents : ${ab.l.slice(0, 6).map(([n, s, , , , tit]) => `${n} (${ST_ABS[s] || "absent"}${tit ? ", titulaire au dernier match" : ""})`).join(", ")}` : "aucun absent signalé");
+      if (d?.absents?.domicile && d?.absents?.exterieur && ab?.l?.length) bits.push(ab.l.length ? `absents : ${ab.l.slice(0, 6).map(([n, s, , , , tit]) => `${n} (${ST_ABS[s] || "absent"}${tit ? ", titulaire au dernier match" : ""})`).join(", ")}` : "");
       if (bits.length) L.push(`- ${nom(t.name)} : ${bits.join(" ; ")}.`);
     }
     const l = full?.lambdas;
@@ -131,7 +131,7 @@ window.DP_TABLEAU = function (view, { call, esc }) {
 
     const lignesVideo = A.map(({ a, m }, i) => `${i + 1}. ${a.D} – ${a.E} (${heure(m.date)}) : mon avis, ${a.main}${a.buts ? `, et ${a.buts.t}` : ""}.`).join("\n");
     const fiches = A.filter((x) => x.faits).map(({ a, faits }) => `${a.D} – ${a.E}\n${faits}`).join("\n\n");
-    const muse = `Fais une vidéo TikTok verticale dans mon format habituel (environ 1 min 30), avec mon avatar gladiateur qui présente.
+    const muse = `Fais une vidéo verticale (Facebook et Reels) dans mon format habituel (environ 1 min 30), avec mon avatar gladiateur qui présente.
 Garde EXACTEMENT ces avis (ils viennent de mon site, ils sont suivis et vérifiés après chaque match) :
 
 Les duels de ${quand} :

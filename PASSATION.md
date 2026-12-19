@@ -463,3 +463,7 @@ Objectif conservé : abonnement à **5 €/mois**. Aucun paiement, aucun abonnem
 
 ### Coupes nationales : tout le tour publié (18/12)
 - build.js publiait 10 matchs par compétition : en Coupe de France, PSG/OM/Lyon/Lille/Monaco (sam.-dim.) restaient cachés. Coupes nationales (`needDomestic`) : 32 matchs ; les autres compétitions restent à 10.
+
+### Classement : colonne Buts et date des données (19/12)
+- Onglet Classement : colonne « Buts » (marqués:encaissés), note « Après N journées · derniers résultats intégrés le … » (`modele.donneesMisesAJour`). Sous 600 px la colonne Diff est masquée et le tableau défile dans son cadre (la page débordait déjà de 71 px à 320 px).
+- Rapport Gervais du 19/12 : « 27/45 » et « une dizaine d'absents » ne figurent pas dans les données (Derby 19:36, 5 absents dont 1 titulaire ; Lincoln 21:36, 2 absents). Le temps de jeu récent n'existe dans aucune de nos sources.

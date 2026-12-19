@@ -250,6 +250,8 @@
     [/^(\d+) absents?$/, (m) => `${m[1]} absent${m[1] === "1" ? "ee" : "ees"}`],
     [/^dont (\d+) titulaires? au dernier match$/, (m) => `incl. ${m[1]} who started the last match`],
     [/^(Gardien|Défense|Milieu|Attaque) (\d+)$/, (m) => `${{ Gardien: "Goalkeeper", Défense: "Defence", Milieu: "Midfield", Attaque: "Attack" }[m[1]]} ${m[2]}`],
+    [/^Après (\d+) journées?(?: · derniers résultats intégrés le (.+))?$/, (m) => `After ${m[1]} matchday${m[1] === "1" ? "" : "s"}${m[2] ? ` · latest results included ${m[2]}` : ""}`],
+    [/^derniers résultats intégrés le (.+)$/, (m) => `latest results included ${m[1]}`],
     [/^Blessés, incertains et suspendus annoncés · Bzzoiro · mis à jour le (.+)\. À titre indicatif : les absents n'entrent pas dans le calcul des probabilités\.$/, (m) => `Announced injuries, doubts and suspensions · Bzzoiro · updated ${m[1]}. For information only: absentees are not used to compute the probabilities.`],
     [/^xG : moyenne sur les (\d+) derniers matchs · (Soccer Data|Bzzoiro)$/, (m) => `xG: average over the last ${m[1]} matches · ${m[2]}`],
     [/^(\d+) matchs?$/, (m) => pl(m[1], "match", "matches")],

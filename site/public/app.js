@@ -725,13 +725,20 @@
 
   // ---------- Onglet Classement (13/12/2026, idée de Kay) ----------
   // Championnat : tableau complet, les deux équipes surlignées. Coupe d'Europe : le championnat de chaque club. Sélections : le groupe.
-  function standTable(rows, hi, title, logo) {
+  function standTable(rows, hi, title, logo, maj) {
     const isHi = (r) => hi.some((h) => h && (String(h.id) === String(r.id) || h.rang === r.rang && h.nom === r.nom));
     const sign = (x) => (x > 0 ? "+" + x : String(x));
     return `<section class="panel st-panel"><h2>${logo ? `<img class="st-lg" src="${esc(logo)}" alt="" loading="lazy">` : ico("trophy")}${esc(title)}</h2>
-      <div class="st-wrap"><table class="st"><thead><tr><th>#</th><th class="st-team">Équipe</th>${(I18N.lang === "en" ? ["P", "W", "D", "L", "GD", "Pts"] : ["J", "G", "N", "P", "Diff", "Pts"]).map((h) => `<th translate="no">${h}</th>`).join("")}</tr></thead><tbody>
-      ${rows.map((r) => `<tr${isHi(r) ? ' class="hi"' : ""}><td>${r.rang}</td><td class="st-team">${r.logo ? `<img src="${esc(r.logo)}" alt="" loading="lazy">` : ""}<span>${esc(r.nom)}</span></td><td>${r.joues}</td><td>${r.v}</td><td>${r.n}</td><td>${r.d}</td><td>${sign(r.diff)}</td><td><b>${r.points}</b></td></tr>`).join("")}
-      </tbody></table></div></section>`;
+      <div class="st-wrap"><table class="st"><thead><tr><th>#</th><th class="st-team">Équipe</th>${(I18N.lang === "en" ? ["P", "W", "D", "L", "Goals", "GD", "Pts"] : ["J", "G", "N", "P", "Buts", "Diff", "Pts"]).map((h, i) => `<th translate="no"${i === 5 ? ' class="st-diff"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>
+      ${rows.map((r) => `<tr${isHi(r) ? ' class="hi"' : ""}><td>${r.rang}</td><td class="st-team">${r.logo ? `<img src="${esc(r.logo)}" alt="" loading="lazy">` : ""}<span>${esc(r.nom)}</span></td><td>${r.joues}</td><td>${r.v}</td><td>${r.n}</td><td>${r.d}</td><td class="st-buts">${r.bp != null ? `${r.bp}:${r.bc}` : "—"}</td><td class="st-diff">${sign(r.diff)}</td><td><b>${r.points}</b></td></tr>`).join("")}
+      </tbody></table></div>${stNote(rows, maj)}</section>`;
+  }
+  // Sous le classement : nombre de journées et date du dernier résultat intégré (pour savoir si c'est à jour)
+  function stNote(rows, maj) {
+    const j = Math.max(0, ...rows.map((r) => r.joues || 0)), t = maj ? new Date(maj) : null;
+    if (!j && !t) return "";
+    const when = t && !isNaN(t) ? `${t.toLocaleDateString(I18N.locale, { day: "numeric", month: "short" })} ${t.toLocaleTimeString(I18N.locale, { hour: "2-digit", minute: "2-digit" })}` : "";
+    return `<p class="note st-note">${j ? `Après ${j} journée${j > 1 ? "s" : ""}` : ""}${j && when ? " · " : ""}${when ? `derniers résultats intégrés le ${esc(when)}` : ""}</p>`;
   }
   async function fillStandings(leagueId, data, p, D, E, lg) {
     const box = document.getElementById("standings");
@@ -740,7 +747,7 @@
     const none = (msg) => `<section class="panel"><p class="note">${esc(msg)}</p></section>`;
     if (p.groupe?.length) { box.innerHTML = standTable(p.groupe, [D, E], "Classement du groupe", lg?.logo); return; }
     if (Number(leagueId) === 5) { box.innerHTML = none("Pas de classement de groupe pour ce match."); return; }
-    if (!lg?.coupe && data.classement?.length) { box.innerHTML = standTable(data.classement, [D, E], lg?.nom || "Classement", lg?.logo); return; }
+    if (!lg?.coupe && data.classement?.length) { box.innerHTML = standTable(data.classement, [D, E], lg?.nom || "Classement", lg?.logo, data.modele?.donneesMisesAJour); return; }
     // Coupe : le championnat de chaque club
     let all = []; try { all = (await api("/leagues", 300000)).competitions || []; } catch { /* noms sans logo */ }
     const parts = await Promise.all([D, E].map(async (t) => {
@@ -749,7 +756,7 @@
       try {
         const d = await api(`/league-predictions?leagueId=${c.id}`, 300000), L = all.find((x) => x.id === c.id);
         const me = (d.classement || []).find((r) => r.rang === c.rang && r.points === c.points);
-        return d.classement?.length ? standTable(d.classement, [me], L?.nom || "Championnat", L?.logo) : none(`${t.name} : classement indisponible.`);
+        return d.classement?.length ? standTable(d.classement, [me], L?.nom || "Championnat", L?.logo, d.modele?.donneesMisesAJour) : none(`${t.name} : classement indisponible.`);
       } catch { return none(`${t.name} : classement indisponible.`); }
     }));
     box.innerHTML = parts.join("");
@@ -1684,7 +1691,7 @@
   async function renderAdmin() {
     setTab("compte");
     view.innerHTML = `<div class="list"><div class="skel"></div></div>`;
-    adminLoad ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "tableau.js?v=dp61"; sc.onload = ok; sc.onerror = ko; document.head.append(sc); });
+    adminLoad ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "tableau.js?v=dp62"; sc.onload = ok; sc.onerror = ko; document.head.append(sc); });
     try { await adminLoad; window.DP_TABLEAU(view, { call, esc }); } catch { adminLoad = null; errorBox("Tableau de bord indisponible pour le moment.", renderAdmin); }
   }
   function route() {

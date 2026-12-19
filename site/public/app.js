@@ -735,7 +735,9 @@
   }
   // Sous le classement : nombre de journées et date du dernier résultat intégré (pour savoir si c'est à jour)
   function stNote(rows, maj) {
-    const j = Math.max(0, ...rows.map((r) => r.joues || 0)), t = maj ? new Date(maj) : null;
+    // journée = nombre de matchs joués par la majorité des équipes (les matchs en retard ne la font pas avancer)
+    const cnt = {}; for (const r of rows) if (r.joues) cnt[r.joues] = (cnt[r.joues] || 0) + 1;
+    const j = Number(Object.entries(cnt).sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] || 0), t = maj ? new Date(maj) : null;
     if (!j && !t) return "";
     const when = t && !isNaN(t) ? `${t.toLocaleDateString(I18N.locale, { day: "numeric", month: "short" })} ${t.toLocaleTimeString(I18N.locale, { hour: "2-digit", minute: "2-digit" })}` : "";
     return `<p class="note st-note">${j ? `Après ${j} journée${j > 1 ? "s" : ""}` : ""}${j && when ? " · " : ""}${when ? `derniers résultats intégrés le ${esc(when)}` : ""}</p>`;
@@ -1691,7 +1693,7 @@
   async function renderAdmin() {
     setTab("compte");
     view.innerHTML = `<div class="list"><div class="skel"></div></div>`;
-    adminLoad ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "tableau.js?v=dp62"; sc.onload = ok; sc.onerror = ko; document.head.append(sc); });
+    adminLoad ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "tableau.js?v=dp63"; sc.onload = ok; sc.onerror = ko; document.head.append(sc); });
     try { await adminLoad; window.DP_TABLEAU(view, { call, esc }); } catch { adminLoad = null; errorBox("Tableau de bord indisponible pour le moment.", renderAdmin); }
   }
   function route() {

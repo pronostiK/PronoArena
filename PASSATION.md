@@ -467,3 +467,8 @@ Objectif conservé : abonnement à **5 €/mois**. Aucun paiement, aucun abonnem
 ### Classement : colonne Buts et date des données (19/12)
 - Onglet Classement : colonne « Buts » (marqués:encaissés), note « Après N journées · derniers résultats intégrés le … » (`modele.donneesMisesAJour`). Sous 600 px la colonne Diff est masquée et le tableau défile dans son cadre (la page débordait déjà de 71 px à 320 px).
 - Rapport Gervais du 19/12 : « 27/45 » et « une dizaine d'absents » ne figurent pas dans les données (Derby 19:36, 5 absents dont 1 titulaire ; Lincoln 21:36, 2 absents). Le temps de jeu récent n'existe dans aucune de nos sources.
+
+### Calibration — rapport Gervais du 20/12 (vérifié)
+- Verdict en production (903 matchs, 120 jours) : championnats et coupes d'Europe bien calibrés (favoris annoncés 69 % → 68 % gagnés ; 80 % → 78 %). Pas d'« écrasement vers le milieu ».
+- Coupes nationales : prudence sur les gros favoris face aux amateurs. Coupe de France (backtest) : cupShrink 0 → Brier test 0,5004 contre 0,5095, tranche 70-85 % 76 → 76 au lieu de 76 → 94 ; mais réglage 2024-25 un peu moins bon (0,5895 contre 0,5861). Les autres coupes gardent 0,15. Décision de Kay en attente ; à revoir avec les 32es de finale du 19-21/12.
+- Lyon sans championnat affiché en coupe : nom ESPN « Lyon » / football-data « Olympique Lyonnais ». Alias `CLUB_ALIAS` dans findDomestic (affichage et choix de l'affiche, pas les probabilités : la force vient d'espn:fra.1 par identifiant).

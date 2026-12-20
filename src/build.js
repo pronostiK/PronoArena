@@ -136,9 +136,12 @@ export async function domesticTables(env, season) {
 }
 export function findDomestic(tables, prov, team) {
   for (const t of tables) { const r = t.prov === prov && t.rows.find((x) => String(x.id) === String(team.id)); if (r) return { id: t.id, rang: r.rang, points: r.points }; }
-  for (const t of tables) { const r = t.rows.find((x) => sameClub(team.name, [x.nom])); if (r) return { id: t.id, rang: r.rang, points: r.points }; }
+  const nm = CLUB_ALIAS[String(team.name || "").toLowerCase().trim()] || team.name;
+  for (const t of tables) { const r = t.rows.find((x) => sameClub(nm, [x.nom])); if (r) return { id: t.id, rang: r.rang, points: r.points }; }
   return null;
 }
+// Noms courts d'ESPN sans mot commun avec football-data (affichage du championnat d'un club de coupe seulement)
+const CLUB_ALIAS = { lyon: "Olympique Lyonnais" };
 
 // Promus : équipes de la saison en cours absentes de la saison précédente (1res divisions testées seulement)
 // topPrev (lg.promusTop, 11/12/2026) : division supérieure la saison précédente ; ses clubs (les relégués) ne sont pas traités en promus

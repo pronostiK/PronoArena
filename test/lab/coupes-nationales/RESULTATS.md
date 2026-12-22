@@ -46,3 +46,16 @@ Domestiques : Ligue 1 (0,88, valeur du moteur) et Ligue 2 (0,6). Clubs de Nation
 0,55 est à peine meilleur sur 2024-25 mais nettement moins bon ensuite : 0,45 retenu (meilleur que le naïf sur les deux périodes).
 Favoris (toutes saisons publiées) : annoncés 59 % → 67 % de victoires ; 75 % → 93 % (14 matchs) : prudent, jamais trop sûr de lui.
 124 matchs entre deux clubs non suivis : non publiés (needDomestic).
+
+## Coupe de France : test de la prudence (cupShrink), 22/12/2026
+Demandé par Kay le 20/12 après le rapport de Gervais. Script : `prudence-cdf.mjs <raw> <src> <dossier>`. Le backtest reproduit la production (32es de finale : Brier 0,4465, Verdict 0,446).
+
+| Réglage | 2024-25 (réglage, 54) | 2025 → déc. 2026 (test, 85) | 32es de finale 19-21/12 (nouveaux, 23) | Favoris annoncés 70 % et plus |
+|---|---|---|---|---|
+| prudence 0,15 (actuel) | **0,5861** | 0,5095 | 0,4465 | 21 matchs : 76 % annoncé → 95 % gagnés |
+| sans prudence (0) | 0,5895 | **0,5004** | **0,4353** | 34 matchs : 79 % → 82 % |
+| Ligue 2 à 0,5 (prudence 0,15 / 0) | 0,5831 / 0,5864 | 0,5332 / 0,5277 | 0,4544 / 0,4446 | — |
+
+Sans prudence vs actuel, sur les 108 matchs 2025 → déc. 2026 : −0,0095 de Brier, intervalle à 95 % [−0,0172 ; −0,0016] (4 000 tirages). Moins bon seulement sur la saison de réglage (+0,0034).
+Ligue 2 moins forte (0,5 ou 0,45) : moins bon partout → coefficient 0,6 gardé. Lyon – Nancy (44 / 33 / 23) a fini 1-1 à 90 minutes.
+Recommandation : cupShrink 0 pour la Coupe de France seulement (les autres coupes gardent 0,15). En attente de l'accord de Kay.

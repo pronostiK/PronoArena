@@ -58,4 +58,4 @@ Demandé par Kay le 20/12 après le rapport de Gervais. Script : `prudence-cdf.m
 
 Sans prudence vs actuel, sur les 108 matchs 2025 → déc. 2026 : −0,0095 de Brier, intervalle à 95 % [−0,0172 ; −0,0016] (4 000 tirages). Moins bon seulement sur la saison de réglage (+0,0034).
 Ligue 2 moins forte (0,5 ou 0,45) : moins bon partout → coefficient 0,6 gardé. Lyon – Nancy (44 / 33 / 23) a fini 1-1 à 90 minutes.
-Recommandation : cupShrink 0 pour la Coupe de France seulement (les autres coupes gardent 0,15). En attente de l'accord de Kay.
+Recommandation : cupShrink 0 pour la Coupe de France seulement (les autres coupes gardent 0,15). **Accord de Kay le 22/12/2026 : appliqué en production.**

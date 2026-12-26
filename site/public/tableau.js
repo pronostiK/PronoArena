@@ -107,13 +107,20 @@ window.DP_TABLEAU = function (view, { call, esc }) {
       const demain = jourParis(now + 86400000);
       pool = (up.matchs || []).filter((m) => m.poisson && jourParis(Date.parse(m.date)) === demain); quand = "demain";
     }
-    // Les grandes affiches d'abord, une compétition différente à chaque fois si possible, 4 duels au plus
-    // 26/12/2026 : dans une même compétition, la plus grande affiche d'abord (niveau des deux clubs, puis match offert),
-    // et non plus l'avis le plus tranché (sinon Ipswich – Brentford passait devant Newcastle – Manchester City)
-    pool.sort((a, b) => prio(a.leagueId) - prio(b.leagueId) || (b.affiche || 0) - (a.affiche || 0) || (b.gratuit ? 1 : 0) - (a.gratuit ? 1 : 0) || Math.max(b.poisson.proba1, b.poisson.proba2) - Math.max(a.poisson.proba1, a.poisson.proba2));
+    // 26/12/2026 (retour de Kay) : les vraies affiches d'abord.
+    // Rang 0 : grands championnats et coupes (Ligue des champions, Big 5, coupes nationales des Big 5…).
+    // Rang 1 : un club connu dans un autre championnat (Celtic, Rangers, Benfica, Ajax, Galatasaray, Al Hilal…).
+    // Rang 2 : tout le reste. Au plus 2 matchs par compétition, la plus grosse affiche (niveau des deux clubs) d'abord.
+    const TOP = new Set([2, 3, 848, 39, 140, 135, 78, 61, 66, 143, 48, 137, 45]);
+    const CONNUS = /\b(celtic|(?<!park )rangers|benfica|porto|sporting|ajax|psv|feyenoord|galatasaray|fenerbah|be[sş]ikta|club brugge|anderlecht|al[- ]hilal|al[- ]nassr|al[- ]ittihad|al[- ]ahli|flamengo|palmeiras|corinthians|santos|s[aã]o paulo|boca|river plate)\b/i;
+    const STARS = /\b(liverpool|manchester (city|united)|arsenal|chelsea|tottenham|newcastle|real madrid|barcelona|atl[eé]tico|paris saint|marseille|lyon|monaco|lille|bayern|dortmund|leverkusen|juventus|inter\b|milan|napoli|roma\b|lazio)/i;
+    const etoiles = (m) => [m.teams.domicile.name, m.teams.exterieur.name].filter((n) => STARS.test(n)).length; // grands clubs dans le match
+    const rang = (m) => TOP.has(Number(m.leagueId)) ? 0 : CONNUS.test(`${m.teams.domicile.name} ${m.teams.exterieur.name}`) ? 1 : 2;
+    pool.sort((a, b) => rang(a) - rang(b) || etoiles(b) - etoiles(a) || prio(a.leagueId) - prio(b.leagueId) || (b.affiche || 0) - (a.affiche || 0) || (b.gratuit ? 1 : 0) - (a.gratuit ? 1 : 0));
     const picks = [];
-    for (const m of pool) if (picks.length < 4 && !picks.some((x) => x.leagueId === m.leagueId)) picks.push(m);
+    for (const m of pool) if (picks.length < 4 && picks.filter((x) => x.leagueId === m.leagueId).length < 2) picks.push(m);
     for (const m of pool) if (picks.length < 4 && !picks.includes(m)) picks.push(m);
+    picks.sort((a, b) => Date.parse(a.date) - Date.parse(b.date)); // dans l'ordre de la journée
     // Détails (forme, buts attendus) : une lecture par compétition
     const full = {};
     await Promise.all([...new Set(picks.map((m) => m.leagueId))].map(async (id) => { try { const L = await call(`/league-predictions?leagueId=${id}`); for (const p of L.predictions || []) full[`${id}:${p.matchId}`] = p; } catch { /* détail facultatif */ } }));

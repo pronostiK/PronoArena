@@ -45,11 +45,12 @@ window.DP_TABLEAU = function (view, { call, esc }) {
   const heure = (iso) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
   const jourParis = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(t));
   // L'avis du site sur un match, en mots simples (sans pourcentage pour la vidéo, avec pour WhatsApp)
+  const de = (n) => (/^[AEIOUYÉÈÂÎ]/i.test(n) ? `d'${n}` : `de ${n}`); // « victoire d'Union Saint-Gilloise », pas « de Union »
   function avis(m) {
     const p = m.poisson, D = nom(m.teams.domicile.name), E = nom(m.teams.exterieur.name);
     let main, pc;
-    if (p.proba1 >= 0.5) { main = `victoire de ${D}`; pc = p.proba1; }
-    else if (p.proba2 >= 0.5) { main = `victoire de ${E}`; pc = p.proba2; }
+    if (p.proba1 >= 0.5) { main = `victoire ${de(D)}`; pc = p.proba1; }
+    else if (p.proba2 >= 0.5) { main = `victoire ${de(E)}`; pc = p.proba2; }
     else if (p.proba1 + p.probaN >= 0.68 && p.proba1 >= p.proba2) { main = `${D} ne perd pas`; pc = p.proba1 + p.probaN; }
     else if (p.proba2 + p.probaN >= 0.68) { main = `${E} ne perd pas`; pc = p.proba2 + p.probaN; }
     else { main = "rencontre très serrée, tout reste ouvert"; pc = null; }

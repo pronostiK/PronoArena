@@ -107,7 +107,9 @@ window.DP_TABLEAU = function (view, { call, esc }) {
       pool = (up.matchs || []).filter((m) => m.poisson && jourParis(Date.parse(m.date)) === demain); quand = "demain";
     }
     // Les grandes affiches d'abord, une compétition différente à chaque fois si possible, 4 duels au plus
-    pool.sort((a, b) => prio(a.leagueId) - prio(b.leagueId) || Math.max(b.poisson.proba1, b.poisson.proba2) - Math.max(a.poisson.proba1, a.poisson.proba2));
+    // 26/12/2026 : dans une même compétition, la plus grande affiche d'abord (niveau des deux clubs, puis match offert),
+    // et non plus l'avis le plus tranché (sinon Ipswich – Brentford passait devant Newcastle – Manchester City)
+    pool.sort((a, b) => prio(a.leagueId) - prio(b.leagueId) || (b.affiche || 0) - (a.affiche || 0) || (b.gratuit ? 1 : 0) - (a.gratuit ? 1 : 0) || Math.max(b.poisson.proba1, b.poisson.proba2) - Math.max(a.poisson.proba1, a.poisson.proba2));
     const picks = [];
     for (const m of pool) if (picks.length < 4 && !picks.some((x) => x.leagueId === m.leagueId)) picks.push(m);
     for (const m of pool) if (picks.length < 4 && !picks.includes(m)) picks.push(m);

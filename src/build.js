@@ -81,7 +81,8 @@ export async function buildUpcoming(env, season, now = Date.now(), prevFree = nu
     if (!preds.length) continue;
     prochains[id] = Math.min(...preds.map((p) => Date.parse(p.date)));
     for (const p of preds) {
-      cands.push({ key: freeKey(id, p.matchId), leagueId: id, ts: Date.parse(p.date), elo: LEAGUES[id]?.cup && LEAGUES[id]?.domestic ? cupFame(p) : (p.teams.domicile.elo || 0) + (p.teams.exterieur.elo || 0) });
+      const fame = LEAGUES[id]?.cup && LEAGUES[id]?.domestic ? cupFame(p) : (p.teams.domicile.elo || 0) + (p.teams.exterieur.elo || 0);
+      cands.push({ key: freeKey(id, p.matchId), leagueId: id, ts: Date.parse(p.date), elo: fame });
       if (Date.parse(p.date) > now + UPCOMING_DAYS * 86400000) continue;
       const P = p.poisson, t = slimTeam;
       matchs.push({
@@ -89,6 +90,7 @@ export async function buildUpcoming(env, season, now = Date.now(), prevFree = nu
         teams: { domicile: t(p.teams.domicile), exterieur: t(p.teams.exterieur) },
         poisson: { proba1: P.proba1, probaN: P.probaN, proba2: P.proba2, probaOver25: P.probaOver25, probaUnder25: P.probaUnder25, probaBTTS: P.probaBTTS },
         donnees: { fiabilite: p.donnees?.fiabilite },
+        affiche: Math.round(fame), // niveau des deux clubs (Elo additionné) : le kit du jour choisit les grandes affiches (26/12/2026)
       });
     }
   }

@@ -12,7 +12,7 @@ const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const SESSION_MS = 90 * DAY;
 const PBKDF2_TOURS = 100000; // maximum accepté par Cloudflare Workers
 const LIVE = /IN_PLAY|PAUSED|LIVE|IN_PROGRESS|HALFTIME|FIRST_HALF|SECOND_HALF/;
-const RESERVED = ["admin", "administrateur", "moteur", "duelprono", "duel_prono", "duel-prono", "pronoarena", "prono_arena", "prono-arena", "moderateur", "support"];
+const RESERVED = ["laviator", "revuetest", "admin", "administrateur", "moteur", "duelprono", "duel_prono", "duel-prono", "pronoarena", "prono_arena", "prono-arena", "moderateur", "support"];
 
 export class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -96,13 +96,15 @@ export async function signup(env, body, ip, now = Date.now()) {
   return { success: true, pseudo, token };
 }
 
-export async function login(env, body, now = Date.now()) {
+export async function login(env, body, now = Date.now(), ip = null) {
   const db = need(env);
   const ident = String(body.identifiant || "").trim().toLowerCase();
   const mdp = String(body.motDePasse || "");
   if (!ident || !mdp || ident.length > 120 || mdp.length > 72) throw new HttpError(400, "Identifiant et mot de passe requis.");
   const cle = `connexion:${(await sha256(ident)).slice(0, 24)}`;
   await throttle(db, cle, 10, 15 * MIN, now);
+  // 29/12/2026 : aussi par adresse IP, contre l'essai d'un même mot de passe sur beaucoup de comptes
+  await throttle(db, `connexion-ip:${(await sha256(ip || "?")).slice(0, 24)}`, 40, 15 * MIN, now);
   const row = await db.prepare("SELECT id, pseudo, mdp FROM joueurs WHERE pseudo = ?1 OR email = ?1").bind(ident).first();
   // Même durée de calcul que le compte existe ou non (ne révèle rien)
   const ok = row ? await checkPassword(mdp, row.mdp) : (await pbkdf2(mdp, "00", PBKDF2_TOURS), false);

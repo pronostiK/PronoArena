@@ -35,7 +35,7 @@ import { recordHit, adminStats, isAdmin } from "./admin.js";
 import { readBody, signup, login, logout, deleteAccount, saveProfile, changeEmail, changePassword, forgotPassword, resetPassword, resetAvailable, auth, me, savePick, cancelPick, leaderboard, arenaStatus } from "./arena.js";
 
 const CORS = {
-  "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*",
+  "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff", "Strict-Transport-Security": "max-age=31536000", "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Max-Age": "86400",
 };
 const PRIVATE = { "Cache-Control": "no-store" };
@@ -210,7 +210,7 @@ export default {
       // ---------- Arène ----------
       const post = request.method === "POST";
       if (path === "/account/signup" && post) return json(await signup(env, await readBody(request), request.headers.get("CF-Connecting-IP")), 200, PRIVATE);
-      if (path === "/account/login" && post) return json(await login(env, await readBody(request)), 200, PRIVATE);
+      if (path === "/account/login" && post) return json(await login(env, await readBody(request), Date.now(), request.headers.get("CF-Connecting-IP")), 200, PRIVATE);
       if (path === "/account/logout" && post) return json(await logout(env, await auth(env, request)), 200, PRIVATE);
       if (path === "/account/delete" && post) return json(await deleteAccount(env, await auth(env, request), await readBody(request)), 200, PRIVATE);
       if (path === "/account/forgot" && post) return json(await forgotPassword(env, await readBody(request), request.headers.get("CF-Connecting-IP")), 200, PRIVATE);

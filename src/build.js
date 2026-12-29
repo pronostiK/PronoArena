@@ -253,7 +253,10 @@ export async function buildLeague(env, leagueId, season, now = Date.now(), index
   // Coupes nationales : seulement les matchs dont au moins un club a un championnat suivi (tout ou rien pour les autres)
   const allUpcoming = toUpcoming(cur, provider).filter((m) => cupRoundOpen(lg, m.ts) && (!lg.needDomestic || (domestic && (domestic.has(String(m.teamDomId)) || domestic.has(String(m.teamExtId)))))).sort((a, b) => a.ts - b.ts);
   // Coupes nationales : tout le tour d'un coup (32es de finale = 32 matchs), sinon les gros clubs du dimanche restent cachés.
-  const upcoming = allUpcoming.slice(0, lg.needDomestic ? 32 : 10);
+  // 29/12/2026 (Kay) : 10 matchs ne suffisaient pas (Championship 12 par journée, LaLiga 2 11, deux journées en 3 jours
+  // pendant les fêtes) : on publie aussi tous les matchs des 4 prochains jours, jusqu'à 24.
+  const upcoming = lg.needDomestic ? allUpcoming.slice(0, 32)
+    : allUpcoming.filter((m, i) => i < 10 || (i < 24 && m.ts <= now + 4 * 86400000));
   // Suivi M0 / M7 (validation de l'auditeur, 20/11/2026) : ancien moteur recalculé à côté, sans rien changer au moteur en production
   const model0 = SUIVI_LEAGUES.has(+leagueId) && env.DB ? buildModel(finishedAll) : null;
   const suivi = [];
@@ -289,10 +292,10 @@ export async function buildLeague(env, leagueId, season, now = Date.now(), index
     for (const p of predictions) for (const side of ["domicile", "exterieur"]) p.teams[side].championnat = findDomestic(tables, provider, p.teams[side]);
   }
 
-  // Suivi : matchs des 7 prochains jours au-delà des 10 publiés (ex. Championship, 12 matchs le samedi). Mêmes fonctions,
+  // Suivi : matchs des 7 prochains jours au-delà de ceux publiés (ex. Championship, 12 matchs le samedi). Mêmes fonctions,
   // même modèle que les matchs publiés ; ces probabilités ne sont pas affichées sur le site (infos.publie = false).
   function suiviExtra() {
-    return allUpcoming.slice(10).filter((m) => m.ts <= now + 7 * 86400000).map((m) => {
+    return allUpcoming.slice(upcoming.length).filter((m) => m.ts <= now + 7 * 86400000).map((m) => {
       const p = calculate_match_prediction(m, { model, leagueId, season, domestic, national, cupElo, eloMix: !lg.cup && !lg.national, eloAlpha: tune.eloAlpha });
       const p0 = calculate_match_prediction(m, { model: model0, leagueId, season, domestic, national });
       return { match: p.matchId, ts: Date.parse(p.date), dom: p.teams.domicile.name, ext: p.teams.exterieur.name,
@@ -314,7 +317,7 @@ export async function buildLeague(env, leagueId, season, now = Date.now(), index
       for (const f of finishedAll) { const x = m[f.id]; if (x && x[0] !== null && x[1] !== null) { xg[f.id] = x; if (f.ts > last) last = f.ts; } }
       const n = Object.keys(xg).length, couverture = finishedAll.length ? n / finishedAll.length : 0;
       const modelX = { ...computeTeamRatings(blendXg(finishedAll, m7fin, xg), { newcomers }), elo: model.elo };
-      const targets = [...upcoming, ...allUpcoming.slice(10).filter((u) => u.ts <= now + 7 * 86400000)];
+      const targets = [...upcoming, ...allUpcoming.slice(upcoming.length).filter((u) => u.ts <= now + 7 * 86400000)];
       const infos = { couverture: Math.round(couverture * 1000) / 1000, xg: n, matchs: finishedAll.length, dernierXg: last ? new Date(last).toISOString().slice(0, 10) : null, promus: newcomers ? newcomers.size : 0, cornersMatchs: model.cornersMatchs || 0 };
       return { entries: targets.map((u) => { const p = calculate_match_prediction(u, { model: modelX, leagueId, season, domestic, national, cupElo, eloMix: !lg.cup && !lg.national });
         return { match: p.matchId, ts: Date.parse(p.date), dom: p.teams.domicile.name, ext: p.teams.exterieur.name, m7x: [p.poisson.proba1, p.poisson.probaN, p.poisson.proba2], infos }; }) };
@@ -324,7 +327,7 @@ export async function buildLeague(env, leagueId, season, now = Date.now(), index
   // Variantes cachées (M7-40…) : mêmes matchs passés que M7, autre fenêtre ; calculées après tout le reste
   function suiviV() {
     try {
-      const targets = [...upcoming, ...allUpcoming.slice(10).filter((u) => u.ts <= now + 7 * 86400000)];
+      const targets = [...upcoming, ...allUpcoming.slice(upcoming.length).filter((u) => u.ts <= now + 7 * 86400000)];
       const out = [];
       for (const [variante, v] of Object.entries(SUIVI_V)) {
         const mv = { ...withWindow(v.windowMatches, () => computeTeamRatings(m7fin || finishedAll, { newcomers })), elo: model.elo };

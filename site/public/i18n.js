@@ -203,7 +203,7 @@
     "Ton prénom et ta ville restent privés. Seul le blason de ton club apparaît au classement.": "Your first name and city stay private. Only your club's crest appears in the ranking.",
     "Clubs indisponibles pour ce championnat.": "Clubs are unavailable for this league.", "Clubs indisponibles pour le moment.": "Clubs are unavailable right now.",
     "Mes identifiants": "My login details", "Nouvel e-mail": "New email", "Changer mon e-mail": "Change my email", "Mot de passe actuel": "Current password",
-    "Nouveau mot de passe": "New password", "Changer mon mot de passe": "Change my password", "Ma session": "My session", "Me déconnecter": "Log out",
+    "Nouveau mot de passe": "New password", "Changer mon mot de passe": "Change my password", "Ma session": "My session", "Mon compte": "My account", "Sur un ordinateur partagé (travail, cybercafé), pense à te déconnecter.": "On a shared computer (work, internet café), remember to log out.", "Me déconnecter": "Log out",
     "Supprimer mon compte": "Delete my account", "Ton compte et tous tes pronostics seront effacés définitivement.": "Your account and all your picks will be permanently erased.",
     "Supprimer définitivement": "Delete permanently", "Espace personnel indisponible pour le moment.": "Your space is unavailable right now.",
     // Messages

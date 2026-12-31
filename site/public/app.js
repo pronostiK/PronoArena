@@ -1357,8 +1357,7 @@
         </details>
       </section>
       <section class="panel" data-part="securite">
-        <h2>${ico("clock")}Ma session</h2>
-        <button type="button" class="btn" id="logout">Me déconnecter</button>
+        <h2>${ico("clock")}Mon compte</h2>
         <details class="danger">
           <summary>Supprimer mon compte</summary>
           <form class="form" id="f-delete" novalidate>
@@ -1368,6 +1367,10 @@
             <button type="submit" class="btn btn-danger">Supprimer définitivement</button>
           </form>
         </details>
+      </section>
+      <section class="panel logout-panel">
+        <p class="note">Sur un ordinateur partagé (travail, cybercafé), pense à te déconnecter.</p>
+        <button type="button" class="btn" id="logout">Me déconnecter</button>
       </section>`;
 
     const paintClub = () => {
@@ -1693,7 +1696,7 @@
   async function renderAdmin() {
     setTab("compte");
     view.innerHTML = `<div class="list"><div class="skel"></div></div>`;
-    adminLoad ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "tableau.js?v=dp67"; sc.onload = ok; sc.onerror = ko; document.head.append(sc); });
+    adminLoad ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "tableau.js?v=dp68"; sc.onload = ok; sc.onerror = ko; document.head.append(sc); });
     try { await adminLoad; window.DP_TABLEAU(view, { call, esc }); } catch { adminLoad = null; errorBox("Tableau de bord indisponible pour le moment.", renderAdmin); }
   }
   function route() {

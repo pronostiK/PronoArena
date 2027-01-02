@@ -93,7 +93,7 @@ Une « arène » : chaque match est un duel. Jeu **gratuit, pour le fun, sans lo
 - Boîte mail contact@duelprono.com créée chez Amen le 11/11/2026 (à tester une fois le domaine actif chez Cloudflare).
 - Style : sombre + orange (#FF6B00), polices Archivo + Space Grotesk, visuel (logos, icônes, barres), peu de texte.
 
-## Architecture (Cloudflare, offre gratuite — attention aux quotas)
+## Architecture (Cloudflare Workers Paid, 5 $/mois depuis le 5/12/2026 — surveiller les quotas)
 - Dépôt : github.com/pronostiK/PronoArena (Claude pousse, Cloudflare publie automatiquement).
 - Moteur : worker `prono-arena-worker` (racine du dépôt, `src/`), URL prono-arena-worker.hitch-legende.workers.dev
 - Site : worker `prono-arena` (dossier `site/`, répertoire racine `site`), URL prono-arena.hitch-legende.workers.dev

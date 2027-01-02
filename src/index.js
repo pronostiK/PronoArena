@@ -165,6 +165,13 @@ export default {
         return json({ success: true, stats, h2h: h2hs.h2h, h2hResume: h2hs.resume, compositions: lineups, absents }, 200, cacheFor(who, env, 1800));
       }
 
+      // 02/01/2027 : copie complète de l'archive du Verdict (matchs déjà joués seulement), lue chaque nuit par
+      // .github/workflows/sauvegarde-verdict.yml et gardée sur la branche « sauvegardes » du dépôt.
+      if (path === "/verdict/export") {
+        const season = parseInt(q("season")) || currentSeason();
+        const v = await buildVerdict(env, Object.keys(LEAGUES).map(Number), season, Date.now(), 120, undefined, Infinity);
+        return json({ ...v, saison: season, exporteLe: new Date().toISOString() }, 200, { "Cache-Control": "public, max-age=3600" });
+      }
       if (path === "/verdict") {
         const season = parseInt(q("season")) || currentSeason();
         const lid = q("leagueId") || "all";

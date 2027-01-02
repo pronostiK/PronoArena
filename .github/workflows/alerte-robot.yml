@@ -1,0 +1,71 @@
+name: Alerte robot arrêté
+
+# Toutes les 30 min, lit https://api.duelprono.com/status.
+# Si le robot n'est pas passé depuis plus de 30 min (ou si la page ne répond pas), ouvre un ticket (« issue »)
+# dans le dépôt : GitHub envoie alors un e-mail au propriétaire du dépôt. Quand le robot repart, le ticket se ferme tout seul.
+# Ne touche jamais au site. Dossier : DEPANNAGE.md (section 7).
+
+on:
+  schedule:
+    - cron: "13,43 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: alerte-robot
+  cancel-in-progress: false
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Lire la page d'état
+        id: etat
+        run: |
+          for i in 1 2 3; do
+            if curl -sS --max-time 20 -A "Mozilla/5.0 (alerte Duel Prono)" "https://api.duelprono.com/status?alerte=$(date +%s)" -o status.json; then break; fi
+            sleep 30
+          done
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, datetime
+          try:
+              d = json.load(open("status.json"))
+              t = d["dernierPassage"]["date"]
+              age = (datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.fromisoformat(t.replace("Z", "+00:00"))).total_seconds() / 60
+              print(f"age={round(age)}")
+              print(f"dernier={t}")
+              print("ok=" + ("oui" if age <= 30 else "non"))
+          except Exception as e:
+              print("age=?")
+              print("dernier=inconnu")
+              print("ok=non")
+          PY
+          cat "$GITHUB_OUTPUT"
+
+      - name: Ouvrir ou fermer le ticket
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OK: ${{ steps.etat.outputs.ok }}
+          AGE: ${{ steps.etat.outputs.age }}
+          DERNIER: ${{ steps.etat.outputs.dernier }}
+        run: |
+          TITRE="🚨 Le robot Duel Prono est arrêté"
+          OUVERT=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITRE\"" --json number -q '.[0].number')
+          if [ "$OK" = "non" ]; then
+            if [ -z "$OUVERT" ]; then
+              gh issue create -R "$GITHUB_REPOSITORY" --title "$TITRE" --body "Le robot n'est pas passé depuis **${AGE} minutes** (dernier passage : ${DERNIER} UTC), ou la page d'état ne répond pas.
+
+          À faire, dans l'ordre (dossier DEPANNAGE.md) :
+          1. Ouvrir https://api.duelprono.com/status
+          2. Vérifier que l'abonnement Cloudflare Workers Paid est payé
+          3. Cloudflare → Workers & Pages → prono-arena-worker → Observabilité : lire l'erreur qui se répète
+          4. Si un déploiement récent a tout cassé : Cloudflare → Déploiements → Restaurer la version précédente
+
+          Ce ticket se fermera tout seul quand le robot repartira."
+            fi
+          elif [ -n "$OUVERT" ]; then
+            gh issue close "$OUVERT" -R "$GITHUB_REPOSITORY" --comment "✅ Le robot est reparti (dernier passage : ${DERNIER} UTC, il y a ${AGE} min)."
+          fi

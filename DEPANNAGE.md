@@ -1,6 +1,6 @@
 # Dossier de dépannage Duel Prono
 
-_Rédigé le 2 janvier 2027 par Claude, pour Gervais et Parrain (Kay)._
+_Rédigé le 2 janvier 2027 par Claude, pour Gervais et Parrain (Kay). Complété le même jour après relecture de Gervais (accès, alerte, sauvegarde, crédit du chat)._
 
 À qui il sert : à toute personne, humaine ou IA, qui doit réparer duelprono.com sans Claude.
 Règle d'or : **le site tourne tout seul.** On n'intervient que s'il casse. Dans le doute, on ne touche à rien, et on regarde d'abord la page d'état (section 0).
@@ -114,7 +114,8 @@ Le robot a une « place » limitée par passage (4 sources) et un budget d'appel
   npx wrangler d1 time-travel restore prono-arena --timestamp=2027-01-02T10:00:00Z
   ```
   ⚠️ Restaurer **écrase** tout ce qui a été fait après ce moment (inscriptions, pronos). À ne faire qu'en cas de vraie catastrophe.
-- **La mémoire KV** (`PRONO_CACHE`) n'a pas besoin de sauvegarde : le robot la reconstruit tout seul à partir des sources. Seule l'archive du Verdict y serait perdue.
+- **La mémoire KV** (`PRONO_CACHE`) n'a pas besoin de sauvegarde : le robot la reconstruit tout seul à partir des sources.
+- **L'archive du Verdict** (avis figés au coup d'envoi et scores) : le site n'en garde que **120 jours**. Une copie complète est faite **chaque nuit à 03 h 47 UTC** sur la branche **`sauvegardes`** du dépôt GitHub, fichier `sauvegardes/verdict-<saison>.json`. Rien ne s'y efface. La copie vient de l'adresse `https://api.duelprono.com/verdict/export` (matchs déjà joués seulement).
 
 ---
 
@@ -141,6 +142,12 @@ Le robot a une « place » limitée par passage (4 sources) et un budget d'appel
 
 **Comptes à posséder** : Cloudflare, GitHub, Amen, Resend, Claude Console, et les comptes des sources de données. Les mots de passe sont chez Kay, dans son gestionnaire de mots de passe.
 
+**Qui entre dans les comptes le jour d'une panne** (décidé d'avance, pas dans l'urgence) :
+- **Règle recommandée** : **Kay se connecte lui-même** à Cloudflare, GitHub ou Amen, sur son téléphone ou son PC, et Gervais le guide pas à pas avec ce dossier. Les mots de passe ne sont **jamais** donnés à une IA ni écrits dans une conversation.
+- Si Gervais sait piloter le téléphone de Kay : il le fait **seulement dans une session que Kay a ouverte lui-même**, et Kay reste devant l'écran.
+- **Double authentification obligatoire** sur Cloudflare, GitHub et Amen (code par application) : même si un mot de passe fuit, personne n'entre sans le téléphone de Kay.
+- ⚠️ Décision finale à confirmer par Kay.
+
 **Administrateur du site** : le compte **Laviator** est le seul qui ouvre le tableau de bord. C'est réglé dans `src/admin.js` (`ADMIN_HASHES`, une empreinte du pseudo, pas le pseudo en clair).
 
 **Compte de test** : **RevueTest** (revuetest@duelprono.com), gardé exprès pour les vérifications. Ne pas le supprimer.
@@ -155,6 +162,8 @@ Le robot a une « place » limitée par passage (4 sources) et un budget d'appel
 | Elo des coupes d'Europe | lundi 05 h 17 UTC | GitHub Actions (`elo-c1.yml`) | GitHub → Actions : coche verte. ⚠️ Il **modifie le code** et déclenche donc un déploiement chaque lundi : c'est normal |
 | Export xG Bzzoiro | chaque jour 01 h 20 UTC | GitHub Actions (`xg-export-bzzoiro.yml`) | GitHub → Actions |
 | Export xG SportsAPI Pro | chaque jour 00 h 30 UTC | GitHub Actions (`xg-export.yml`) | GitHub → Actions |
+| **Alerte robot arrêté** | toutes les 30 min (à :13 et :43) | GitHub Actions (`alerte-robot.yml`) | si le robot n'est pas passé depuis 30 min, un **ticket** (« issue ») s'ouvre dans le dépôt et **GitHub envoie un e-mail** à Kay. Le ticket se ferme tout seul quand le robot repart |
+| **Sauvegarde du Verdict** | chaque nuit 03 h 47 UTC | GitHub Actions (`sauvegarde-verdict.yml`) | branche `sauvegardes` : un nouveau commit par jour |
 | Suivi du moteur (empreintes) | à :07 et :37 chaque heure | GitHub Actions (`suivi-empreintes.yml`) | GitHub → Actions (écrit sur la branche `suivi-empreintes`, pas sur `main`) |
 
 Les autres fichiers de `.github/workflows/` (`apk.yml`, `audit-liaison.yml`, `test-xg-m7.yml`) ne se lancent qu'à la main.
@@ -194,8 +203,18 @@ Une tâche GitHub en rouge **n'arrête pas le site** : ce sont des outils de mes
 3. Si ESPN est en pause (`espn` dans `/status`), les scores des compétitions ESPN attendent la fin de la pause.
 
 ### Le chat IA ne répond plus
-1. Vérifier le **crédit du compte Claude Console** (console.anthropic.com).
-2. Le chat est limité à 10 questions par jour et par joueur, plus un plafond global : le message « Reviens demain » est normal.
+1. Vérifier le **crédit du compte Claude Console** (console.anthropic.com → **Billing** / Facturation : le solde est affiché en dollars).
+2. Le chat est limité à 10 questions par jour et par joueur, plus un plafond de 150 questions par jour pour tout le site : le message « Reviens demain » est normal.
+
+### Le crédit du chat IA : combien, et quand recharger
+- Modèle utilisé : **Claude Haiku 5.5**, le moins cher. Chaque question peut aussi lancer jusqu'à **2 recherches web**.
+- **Coût estimé par question : entre 0,5 et 3 centimes de dollar** (la recherche web coûte plus que la réponse elle-même). Estimation de Claude à partir des tarifs publics, pas une mesure : le vrai chiffre est dans Claude Console → Usage.
+- **Pire cas** (150 questions dans la journée, toutes avec recherche) : environ **4 $ par jour**. Avec le trafic actuel, c'est beaucoup moins : le nombre de questions du jour est dans le **tableau de bord** du site.
+- **Règle simple** :
+  - garder **au moins 10 $** de crédit ;
+  - **recharger dès que le solde passe sous 5 $** ;
+  - dans Claude Console, activer la **recharge automatique** (par exemple 10 $ quand le solde passe sous 5 $) **ou** fixer une **limite de dépense mensuelle** (par exemple 20 $), selon le budget du mois.
+- Sans crédit, seul le chat s'arrête : le reste du site continue.
 
 ### Pannes déjà arrivées et corrigées (historique)
 | Date | Symptôme | Cause | Correction |
@@ -306,6 +325,9 @@ Sans avoir compris exactement l'effet, et sans l'accord de Kay :
 ---
 
 ## Ordre d'intervention, en résumé
+
+_(Un e-mail « 🚨 Le robot Duel Prono est arrêté » venant de GitHub est le signal de départ.)_
+
 
 1. Ouvrir `/status`. Le robot est-il passé il y a moins de 15 min ?
 2. Tester l'adresse de secours du site.

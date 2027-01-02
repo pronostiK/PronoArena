@@ -395,7 +395,7 @@ export const FAV_OU_NUL_DEPUIS = Date.parse("2026-12-07T09:00:00Z");
 export const favOuNul = (p) => (Math.abs(p[0] - p[2]) < SERRE ? (p[0] >= p[2] ? { choix: "1X", proba: p[0] + p[1] } : { choix: "X2", proba: p[2] + p[1] }) : null);
 const dcOf = (p) => [["1X", p[0] + p[1]], ["X2", p[1] + p[2]], ["12", p[0] + p[2]]].sort((x, y) => y[1] - x[1])[0][0];
 
-export async function buildVerdict(env, leagueIds, season, now = Date.now(), days = 30, fonDepuis = FAV_OU_NUL_DEPUIS) {
+export async function buildVerdict(env, leagueIds, season, now = Date.now(), days = 30, fonDepuis = FAV_OU_NUL_DEPUIS, limit = 60) {
   const out = [];
   // 15/12/2026 : toutes les compétitions lues en même temps (avant : l'une après l'autre, 6 à 10 s au premier affichage)
   const loaded = await Promise.all(leagueIds.map(async (id) => {
@@ -436,7 +436,7 @@ export async function buildVerdict(env, leagueIds, season, now = Date.now(), day
   // Erreur de Brier : 0 = parfait, 0,667 = « un tiers partout ». Plus c'est bas, mieux c'est.
   const brier = n ? Math.round((1000 * out.reduce((s, x) => s + x.brier, 0)) / n) / 1000 : null;
   for (const x of out) delete x.brier;
-  return { success: true, periodeJours: days, bilan: { matchs: n, "1N2": pct("1N2"), doubleChance: pct("doubleChance"), plusMoins25: pct("plusMoins25"), brier }, matchs: out.slice(0, 60) };
+  return { success: true, periodeJours: days, bilan: { matchs: n, "1N2": pct("1N2"), doubleChance: pct("doubleChance"), plusMoins25: pct("plusMoins25"), brier }, matchs: out.slice(0, limit) };
 }
 
 // ---------- Face-à-face (depuis les données stockées, aucun appel API) ----------

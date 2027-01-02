@@ -1,0 +1,61 @@
+name: Sauvegarde du Verdict
+
+# Chaque nuit, copie l'archive du Verdict (avis figés au coup d'envoi + scores, matchs déjà joués seulement)
+# depuis https://api.duelprono.com/verdict/export, et l'ajoute au fichier sauvegardes/verdict-<saison>.json
+# de la branche « sauvegardes » (jamais sur main). Le site ne garde que 120 jours : ici, rien ne s'efface.
+# Préfixe [skip ci] : aucune publication du site ne part de ces commits. Dossier : DEPANNAGE.md (section 5).
+
+on:
+  schedule:
+    - cron: "47 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sauvegarde-verdict
+  cancel-in-progress: false
+
+jobs:
+  sauvegarde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Branche des sauvegardes
+        run: |
+          git config --global user.name "sauvegarde-verdict"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git clone --depth 1 --branch sauvegardes "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" b; then
+            echo "branche trouvée"
+          else
+            mkdir b && cd b && git init -b sauvegardes && git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          fi
+
+      - name: Lecture et fusion
+        run: |
+          curl -sS --fail --max-time 120 -A "Mozilla/5.0 (sauvegarde Duel Prono)" "https://api.duelprono.com/verdict/export?s=$(date +%s)" -o export.json
+          python3 - <<'PY'
+          import json, os
+          d = json.load(open("export.json"))
+          saison = d["saison"]
+          os.makedirs("b/sauvegardes", exist_ok=True)
+          f = f"b/sauvegardes/verdict-{saison}.json"
+          old = json.load(open(f)) if os.path.exists(f) else {"matchs": {}}
+          m = old["matchs"]
+          avant = len(m)
+          for x in d["matchs"]:
+              m[f'{x["leagueId"]}:{x["matchId"]}'] = x
+          old.update({"saison": saison, "derniereCopie": d["exporteLe"], "nombre": len(m)})
+          old["matchs"] = dict(sorted(m.items(), key=lambda kv: kv[1]["date"]))
+          json.dump(old, open(f, "w"), ensure_ascii=False, indent=1)
+          print(f"{avant} -> {len(m)} matchs")
+          PY
+
+      - name: Enregistrement
+        run: |
+          cd b
+          git add -A
+          if git diff --cached --quiet; then echo "rien de nouveau"; exit 0; fi
+          git commit -q -m "[skip ci] sauvegarde du Verdict $(date -u +%Y-%m-%d)"
+          git push -q origin sauvegardes
